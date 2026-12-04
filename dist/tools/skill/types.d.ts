@@ -2,6 +2,9 @@ import type { SkillScope, LoadedSkill } from "../../features/opencode-skill-load
 import type { SkillMcpManager } from "../../features/skill-mcp-manager";
 import type { BrowserAutomationProvider, GitMasterConfig } from "../../config/schema";
 import type { CommandInfo } from "../slashcommand/types";
+export interface SkillDescriptionRenderer {
+    readonly renderDescription: (coreAdvertisedSkillNames: ReadonlySet<string>) => string;
+}
 export interface SkillArgs {
     name: string;
     user_message?: string;

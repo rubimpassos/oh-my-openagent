@@ -123123,7 +123123,7 @@ function getCachedVersion(options = {}) {
 // package.json
 var package_default = {
   name: "oh-my-opencode",
-  version: "5.1.69-fork.16",
+  version: "5.1.69-fork.17",
   description: "The Best AI Agent Harness - Batteries-Included OpenCode Plugin with Multi-Model Orchestration, Parallel Background Agents, and Crafted LSP/AST Tools",
   main: "./dist/index.js",
   types: "dist/index.d.ts",
@@ -152275,7 +152275,8 @@ function deduplicateCommandsForPathAliasedSkills(commands, skills) {
 }
 function formatCombinedDescription(skills, commands, options = {}) {
   const allSkills = options.includeSkills ? deduplicatePathAliasedSkills(skills ?? []) : [];
-  const isRenderedByCore = createCoreRenderedSkillFilter(options.coreListedSkills);
+  const advertisedNames = options.coreAdvertisedSkillNames;
+  const isRenderedByCore = advertisedNames ? (skill) => advertisedNames.has(normalizeSkillName(skill.name)) : createCoreRenderedSkillFilter(options.coreListedSkills);
   const availableSkills = allSkills.filter((skill) => !isRenderedByCore(skill));
   const availableCommands = deduplicateCommandsForPathAliasedSkills(commands ?? [], allSkills);
   if (availableSkills.length === 0 && availableCommands.length === 0) {
@@ -152635,7 +152636,16 @@ function isPromiseLike(value) {
 // packages/omo-opencode/src/tools/skill/tools.ts
 function createSkillTool(options) {
   let cachedDescription = null;
+  let descriptionInputs;
   let coreListedSkills;
+  const cacheDescription = (skills, commands) => {
+    descriptionInputs = { skills: [...skills], commands: [...commands] };
+    cachedDescription = formatCombinedDescription(skills, commands, {
+      includeSkills: options.includeSkillsInDescription,
+      coreListedSkills
+    });
+    return cachedDescription;
+  };
   const rejectedSkills = new Map;
   const onRejected = (name, error) => {
     rejectedSkills.set(name, error);
@@ -152693,11 +152703,7 @@ function createSkillTool(options) {
     const skills = await getSkills();
     const publicSkills = skills.filter((s) => !s.definition.agent);
     const skillInfos = publicSkills.map(loadedSkillToInfo);
-    cachedDescription = formatCombinedDescription(skillInfos, commands, {
-      includeSkills: options.includeSkillsInDescription,
-      coreListedSkills
-    });
-    return cachedDescription;
+    return cacheDescription(skillInfos, commands);
   };
   if (options.skills !== undefined) {
     const publicSkills = options.skills.filter((s) => !s.definition.agent);
@@ -152718,19 +152724,25 @@ function createSkillTool(options) {
           throw error;
       }
     }
-    cachedDescription = formatCombinedDescription(skillInfos, commandsForDescription, {
-      includeSkills: options.includeSkillsInDescription,
-      coreListedSkills
-    });
+    cacheDescription(skillInfos, commandsForDescription);
     if (needsAsyncRefresh) {
       buildDescription(true);
     }
   } else if (options.commands !== undefined) {
-    cachedDescription = formatCombinedDescription([], options.commands, {
-      includeSkills: options.includeSkillsInDescription
-    });
+    cacheDescription([], options.commands);
   }
-  return tool({
+  const descriptionRenderer = {
+    renderDescription(coreAdvertisedSkillNames) {
+      if (!descriptionInputs || coreAdvertisedSkillNames.size === 0) {
+        return cachedDescription ?? TOOL_DESCRIPTION_PREFIX;
+      }
+      return formatCombinedDescription(descriptionInputs.skills, descriptionInputs.commands, {
+        includeSkills: options.includeSkillsInDescription,
+        coreAdvertisedSkillNames
+      });
+    }
+  };
+  const definition = tool({
     get description() {
       if (cachedDescription === null) {
         buildDescription();
@@ -152801,6 +152813,7 @@ function createSkillTool(options) {
       throw new Error(`Skill or command "${args.name}" not found. Available: ${available || "none"}`);
     }
   });
+  return Object.assign(definition, descriptionRenderer);
 }
 var skill = createSkillTool({ directory: process.cwd() });
 // node_modules/.bun/@opencode-ai+sdk@1.18.31/node_modules/@opencode-ai/sdk/dist/v2/gen/core/serverSentEvents.gen.js
@@ -216642,8 +216655,16 @@ async function safeCall(name, action) {
 }
 
 // packages/omo-opencode/src/v2/context-hook.ts
+function hasSkillDescriptionRenderer(value) {
+  return typeof value === "object" && value !== null && "renderDescription" in value && typeof value.renderDescription === "function";
+}
 async function registerContextHook(ctx, input) {
+  const renderer = hasSkillDescriptionRenderer(input.skill) ? input.skill : undefined;
+  if (!input.systemTransform && !input.messagesTransform && !input.chatParams && !renderer)
+    return;
   await ctx.session.hook("context", (event) => safeCall("context", async () => {
+    const skillTool = renderer && event.tools.skill;
+    const systemWithMetadata = skillTool ? [...event.system] : [];
     if (input.systemTransform) {
       const output = { system: event.system.map((part) => part.text) };
       await input.systemTransform({
@@ -216678,6 +216699,32 @@ async function registerContextHook(ctx, input) {
       if (output.maxOutputTokens !== undefined)
         event.options.maxTokens = output.maxOutputTokens;
       Object.assign(event.options, output.options);
+    }
+    if (skillTool && renderer && !event.messages.some((message) => message.role === "system")) {
+      const advertisedNames = new Set;
+      for (const part of systemWithMetadata) {
+        const experimental = part.metadata?.experimental;
+        if (typeof experimental !== "object" || experimental === null || !("instructions" in experimental))
+          continue;
+        if (!Array.isArray(experimental.instructions))
+          continue;
+        const instructions = experimental.instructions;
+        for (const entry of instructions) {
+          if (typeof entry !== "object" || entry === null || !("key" in entry) || entry.key !== "core/skill-guidance" || !("text" in entry) || typeof entry.text !== "string" || entry.text.length === 0)
+            continue;
+          const text = entry.text;
+          if (!event.system.some((part) => part.text.includes(text)))
+            continue;
+          const inventory = /<available_skills>([\s\S]*?)<\/available_skills>/.exec(text)?.[1] ?? "";
+          for (const [, heading] of inventory.matchAll(/<skill>\s*<id>[^<]+<\/id>\s*<name>([^<]+)<\/name>/g)) {
+            const name = heading?.trim();
+            if (name)
+              advertisedNames.add(name.toLowerCase());
+          }
+        }
+      }
+      if (advertisedNames.size > 0)
+        skillTool.description = renderer.renderDescription(advertisedNames);
     }
   }));
 }
@@ -216799,9 +216846,13 @@ async function registerV1Hooks(ctx, hooks, state, presentation) {
       });
     });
   }
-  if (systemTransform || messagesTransform || chatParams) {
-    await registerContextHook(ctx, { systemTransform, messagesTransform, chatParams, presentation });
-  }
+  await registerContextHook(ctx, {
+    systemTransform,
+    messagesTransform,
+    chatParams,
+    presentation,
+    skill: isRecord27(hooks.tool) ? hooks.tool.skill : undefined
+  });
   if (chatHeaders) {
     await ctx.session.hook("model.request", (event) => {
       return safeCall("chat.headers", async () => {

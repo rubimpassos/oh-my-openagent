@@ -8,4 +8,5 @@ export declare function registerContextHook(ctx: Plugin.Context, input: {
     readonly messagesTransform?: V1Handler;
     readonly chatParams?: V1Handler;
     readonly presentation?: ClientPresentation;
+    readonly skill?: unknown;
 }): Promise<void>;
