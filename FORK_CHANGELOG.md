@@ -10,6 +10,17 @@ Releases of [rubimpassos/oh-my-openagent](https://github.com/rubimpassos/oh-my-o
 
 To release: add a `## [<version>] - YYYY-MM-DD` section here on `main` (with the `Fork-Patch: v2-support` trailer), then run the **Fork release** workflow with that version.
 
+## [5.1.69-fork.18] - 2026-12-04
+
+### Fixes
+
+- OpenCode 2 loads native global and project agents directly. OmO no longer
+  rewrites their descriptions, drops `disabled: true`, or copies project agents
+  into the global config. OmO and compatibility agents still use flat IDs.
+- Existing files are left in place. Restore any previously changed custom
+  files from backup and move aside confirmed old OmO outputs if they need to be
+  regenerated.
+
 ## [5.1.69-fork.17] - 2026-12-04
 
 ### Fixes
