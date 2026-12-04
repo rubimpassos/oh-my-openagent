@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { getOpenCodeConfigDir } from "../shared/opencode-config-dir"
@@ -117,16 +118,33 @@ export function writeAgentMarkdown(input: {
   const written: WrittenAgent[] = []
   for (const [name, value] of Object.entries(input.agents)) {
     if (!isRecord(value) || value.disable === true || value.disabled === true) continue
-    const markdown = renderAgentMarkdown(name, value)
-    if (!markdown) continue
+    const rendered = renderAgentMarkdown(name, value)
+    if (!rendered) continue
+    const digest = createHash("sha256").update(rendered).digest("hex")
+    const markdown = `---\n# omo-agent-sha256: ${digest}\n${rendered.slice(4)}`
     const path = join(input.directory, agentFileName(name))
+    const entry = lstatSync(path, { throwIfNoEntry: false })
     let changed = true
-    try {
-      changed = readFileSync(path, "utf8") !== markdown
-    } catch {
-      changed = true
+    if (entry) {
+      if (!entry.isFile()) continue
+      const current = readFileSync(path)
+      const marker = /^---\n# omo-agent-sha256: ([a-f0-9]{64})\n/.exec(current.toString("utf8"))
+      if (!marker) continue
+      const currentDigest = createHash("sha256")
+        .update(current.subarray(0, 4))
+        .update(current.subarray(marker[0].length))
+        .digest("hex")
+      if (currentDigest !== marker[1]) continue
+      changed = !current.equals(Buffer.from(markdown))
     }
-    if (changed) writeFileSync(path, markdown)
+    if (changed) {
+      try {
+        writeFileSync(path, markdown, { flag: entry ? "w" : "wx" })
+      } catch (error) {
+        if (!entry && error instanceof Error && "code" in error && error.code === "EEXIST") continue
+        throw error
+      }
+    }
     written.push({ name, id: nestedAgentID(name), path, changed })
   }
   return written
