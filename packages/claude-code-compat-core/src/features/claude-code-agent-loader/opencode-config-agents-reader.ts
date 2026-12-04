@@ -58,7 +58,10 @@ function convertInlineAgent(agentData: unknown): ClaudeCodeAgentConfig | null {
   return config
 }
 
-export function readOpencodeConfigAgents(directory: string): Record<string, ClaudeCodeAgentConfig> {
+export function readOpencodeConfigAgents(
+  directory: string,
+  { includeInline = true }: { readonly includeInline?: boolean } = {},
+): Record<string, ClaudeCodeAgentConfig> {
   const result: Record<string, ClaudeCodeAgentConfig> = Object.create(null)
 
   for (const configPath of getConfigPaths(directory)) {
@@ -72,7 +75,7 @@ export function readOpencodeConfigAgents(directory: string): Record<string, Clau
 
       const configDir = path.dirname(configPath)
 
-      const agentsToLoad = parseResult.data.agents || parseResult.data.agent
+      const agentsToLoad = includeInline ? parseResult.data.agents || parseResult.data.agent : undefined
 
       if (agentsToLoad && typeof agentsToLoad === "object") {
         for (const [agentName, agentData] of Object.entries(agentsToLoad)) {

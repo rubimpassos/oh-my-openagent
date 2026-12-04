@@ -7,7 +7,13 @@ import {
   readOpencodeConfigAgents,
 } from "../features/claude-code-agent-loader"
 import { log, migrateAgentConfig } from "../shared"
-import type { AgentConfigRecord, AgentSourceMap, AgentSources, ApplyAgentConfigParams } from "./agent-config-types"
+import {
+  hostLoadsNativeAgents,
+  type AgentConfigRecord,
+  type AgentSourceMap,
+  type AgentSources,
+  type ApplyAgentConfigParams,
+} from "./agent-config-types"
 
 function migratePluginAgents(rawPluginAgents: Record<string, unknown>): AgentSourceMap {
   const migratedAgents: AgentSourceMap = {}
@@ -47,17 +53,18 @@ function summarizeCustomAgents(
 }
 
 export function loadAgentSources(params: ApplyAgentConfigParams): AgentSources {
+  const includeNativeAgents = params.config[hostLoadsNativeAgents] !== true
   const includeClaudeAgents = params.pluginConfig.claude_code?.agents ?? true
   const anthropicProvider = params.pluginConfig.claude_code?.anthropic_provider
   const userAgents = includeClaudeAgents ? loadUserAgents(anthropicProvider) : {}
   const projectAgents = includeClaudeAgents ? loadProjectAgents(params.ctx.directory, anthropicProvider) : {}
-  const opencodeGlobalAgents = loadOpencodeGlobalAgents()
-  const opencodeProjectAgents = loadOpencodeProjectAgents(params.ctx.directory)
+  const opencodeGlobalAgents = includeNativeAgents ? loadOpencodeGlobalAgents() : {}
+  const opencodeProjectAgents = includeNativeAgents ? loadOpencodeProjectAgents(params.ctx.directory) : {}
   const pluginAgents = migratePluginAgents(params.pluginComponents.agents)
   const agentDefinitionAgents = params.pluginConfig.agent_definitions
     ? loadAgentDefinitions(params.pluginConfig.agent_definitions, "definition-file", anthropicProvider)
     : {}
-  const opencodeConfigAgents = readOpencodeConfigAgents(params.ctx.directory)
+  const opencodeConfigAgents = readOpencodeConfigAgents(params.ctx.directory, { includeInline: includeNativeAgents })
   const configAgent = params.config.agent as AgentConfigRecord | undefined
   const sourceCounts = {
     user: Object.keys(userAgents).length,

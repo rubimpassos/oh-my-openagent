@@ -3,6 +3,7 @@ import type { Plugin } from "@opencode/plugin"
 import { log } from "../shared/logger"
 import { setVersionCache } from "../shared/opencode-version"
 import { validatePluginConfig } from "../config/validate"
+import { hostLoadsNativeAgents, type AgentConfigInput } from "../plugin-handlers/agent-config-types"
 import { createAdapterState } from "./adapter-state"
 import { startClientStatePublisher } from "./client-state"
 import { createV1PluginInput } from "./context-facade"
@@ -47,7 +48,7 @@ export async function setupOpenCodeV2(
   const stopEvents = await registerV1Hooks(ctx, hooks, state, {
     surface: () => api?.surface() ?? "terminal",
   })
-  const scratch: Record<string, unknown> = {}
+  const scratch: AgentConfigInput = { [hostLoadsNativeAgents]: true }
   if (typeof hooks.config === "function") {
     try {
       await hooks.config(scratch)
