@@ -10,6 +10,14 @@ Releases of [rubimpassos/oh-my-openagent](https://github.com/rubimpassos/oh-my-o
 
 To release: add a `## [<version>] - YYYY-MM-DD` section here on `main` (with the `Fork-Patch: v2-support` trailer), then run the **Fork release** workflow with that version.
 
+## [5.1.69-fork.17] - 2026-12-04
+
+### Fixes
+
+- On OpenCode 2, the `skill` tool stops repeating skills the host already
+  advertises to the model. Skills found only by OmO and slash commands remain
+  in the tool's description, and invoking a skill still loads the same copy.
+
 ## [5.1.69-fork.16] - 2026-11-24
 
 ### Built-in model defaults for clients
