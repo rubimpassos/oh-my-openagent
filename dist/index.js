@@ -123123,7 +123123,7 @@ function getCachedVersion(options = {}) {
 // package.json
 var package_default = {
   name: "oh-my-opencode",
-  version: "5.1.69-fork.17",
+  version: "5.1.69-fork.18",
   description: "The Best AI Agent Harness - Batteries-Included OpenCode Plugin with Multi-Model Orchestration, Parallel Background Agents, and Crafted LSP/AST Tools",
   main: "./dist/index.js",
   types: "dist/index.d.ts",
@@ -160214,7 +160214,7 @@ function convertInlineAgent(agentData) {
   }
   return config;
 }
-function readOpencodeConfigAgents(directory) {
+function readOpencodeConfigAgents(directory, { includeInline = true } = {}) {
   const result = Object.create(null);
   for (const configPath of getConfigPaths4(directory)) {
     try {
@@ -160225,7 +160225,7 @@ function readOpencodeConfigAgents(directory) {
       if (!parseResult.data)
         continue;
       const configDir = path20.dirname(configPath);
-      const agentsToLoad = parseResult.data.agents || parseResult.data.agent;
+      const agentsToLoad = includeInline ? parseResult.data.agents || parseResult.data.agent : undefined;
       if (agentsToLoad && typeof agentsToLoad === "object") {
         for (const [agentName, agentData] of Object.entries(agentsToLoad)) {
           if (Object.hasOwn(result, agentName))
@@ -197409,6 +197409,9 @@ async function discoverAgentSkills(params) {
   ]);
 }
 
+// packages/omo-opencode/src/plugin-handlers/agent-config-types.ts
+var hostLoadsNativeAgents = Symbol("hostLoadsNativeAgents");
+
 // packages/omo-opencode/src/plugin-handlers/agent-source-loader.ts
 function migratePluginAgents(rawPluginAgents) {
   const migratedAgents = {};
@@ -197440,15 +197443,16 @@ function summarizeCustomAgents(sources) {
   }));
 }
 function loadAgentSources(params) {
+  const includeNativeAgents = params.config[hostLoadsNativeAgents] !== true;
   const includeClaudeAgents = params.pluginConfig.claude_code?.agents ?? true;
   const anthropicProvider = params.pluginConfig.claude_code?.anthropic_provider;
   const userAgents = includeClaudeAgents ? loadUserAgents(anthropicProvider) : {};
   const projectAgents = includeClaudeAgents ? loadProjectAgents(params.ctx.directory, anthropicProvider) : {};
-  const opencodeGlobalAgents = loadOpencodeGlobalAgents();
-  const opencodeProjectAgents = loadOpencodeProjectAgents(params.ctx.directory);
+  const opencodeGlobalAgents = includeNativeAgents ? loadOpencodeGlobalAgents() : {};
+  const opencodeProjectAgents = includeNativeAgents ? loadOpencodeProjectAgents(params.ctx.directory) : {};
   const pluginAgents = migratePluginAgents(params.pluginComponents.agents);
   const agentDefinitionAgents = params.pluginConfig.agent_definitions ? loadAgentDefinitions(params.pluginConfig.agent_definitions, "definition-file", anthropicProvider) : {};
-  const opencodeConfigAgents = readOpencodeConfigAgents(params.ctx.directory);
+  const opencodeConfigAgents = readOpencodeConfigAgents(params.ctx.directory, { includeInline: includeNativeAgents });
   const configAgent = params.config.agent;
   const sourceCounts = {
     user: Object.keys(userAgents).length,
@@ -217209,7 +217213,8 @@ import { existsSync as existsSync130, readFileSync as readFileSync94, statSync a
 import { join as join174 } from "path";
 
 // packages/omo-opencode/src/v2/agent-markdown.ts
-import { mkdirSync as mkdirSync38, readFileSync as readFileSync93, writeFileSync as writeFileSync41 } from "fs";
+import { createHash as createHash13 } from "crypto";
+import { lstatSync as lstatSync10, mkdirSync as mkdirSync38, readFileSync as readFileSync93, writeFileSync as writeFileSync41 } from "fs";
 import { join as join173 } from "path";
 var ACTION_ALIASES = {
   bash: "shell"
@@ -217305,18 +217310,37 @@ function writeAgentMarkdown(input) {
   for (const [name, value] of Object.entries(input.agents)) {
     if (!isRecord28(value) || value.disable === true || value.disabled === true)
       continue;
-    const markdown = renderAgentMarkdown(name, value);
-    if (!markdown)
+    const rendered = renderAgentMarkdown(name, value);
+    if (!rendered)
       continue;
+    const digest = createHash13("sha256").update(rendered).digest("hex");
+    const markdown = `---
+# omo-agent-sha256: ${digest}
+${rendered.slice(4)}`;
     const path = join173(input.directory, agentFileName(name));
+    const entry = lstatSync10(path, { throwIfNoEntry: false });
     let changed = true;
-    try {
-      changed = readFileSync93(path, "utf8") !== markdown;
-    } catch {
-      changed = true;
+    if (entry) {
+      if (!entry.isFile())
+        continue;
+      const current = readFileSync93(path);
+      const marker = /^---\n# omo-agent-sha256: ([a-f0-9]{64})\n/.exec(current.toString("utf8"));
+      if (!marker)
+        continue;
+      const currentDigest = createHash13("sha256").update(current.subarray(0, 4)).update(current.subarray(marker[0].length)).digest("hex");
+      if (currentDigest !== marker[1])
+        continue;
+      changed = !current.equals(Buffer.from(markdown));
     }
-    if (changed)
-      writeFileSync41(path, markdown);
+    if (changed) {
+      try {
+        writeFileSync41(path, markdown, { flag: entry ? "w" : "wx" });
+      } catch (error) {
+        if (!entry && error instanceof Error && "code" in error && error.code === "EEXIST")
+          continue;
+        throw error;
+      }
+    }
     written.push({ name, id: nestedAgentID(name), path, changed });
   }
   return written;
@@ -217701,7 +217725,7 @@ async function setupOpenCodeV2(ctx, deps) {
   const stopEvents = await registerV1Hooks(ctx, hooks, state, {
     surface: () => api?.surface() ?? "terminal"
   });
-  const scratch = {};
+  const scratch = { [hostLoadsNativeAgents]: true };
   if (typeof hooks.config === "function") {
     try {
       await hooks.config(scratch);

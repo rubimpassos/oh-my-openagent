@@ -1,11 +1,15 @@
 import type { OhMyOpenCodeConfig } from "../config";
 import type { PluginComponents } from "./plugin-components-loader";
+export declare const hostLoadsNativeAgents: unique symbol;
+export type AgentConfigInput = Record<string, unknown> & {
+    [hostLoadsNativeAgents]?: true;
+};
 export type AgentConfigRecord = Record<string, Record<string, unknown> | undefined> & {
     build?: Record<string, unknown>;
     plan?: Record<string, unknown>;
 };
 export type ApplyAgentConfigParams = {
-    config: Record<string, unknown>;
+    config: AgentConfigInput;
     pluginConfig: OhMyOpenCodeConfig;
     ctx: {
         directory: string;
