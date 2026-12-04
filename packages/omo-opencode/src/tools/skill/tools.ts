@@ -3,7 +3,7 @@ import { tool, type ToolDefinition } from "@opencode-ai/plugin"
 import type { ToolContext } from "@opencode-ai/plugin/tool"
 import { TOOL_DESCRIPTION_PREFIX } from "./constants"
 import { shouldInvalidateSkillCacheForSession } from "./session-skill-cache"
-import type { CoreListedSkill, SkillArgs, SkillLoadOptions } from "./types"
+import type { CoreListedSkill, SkillArgs, SkillDescriptionRenderer, SkillInfo, SkillLoadOptions } from "./types"
 import type { LoadedSkill } from "../../features/opencode-skill-loader"
 import { clearSkillCache, getAllSkills } from "../../features/opencode-skill-loader/skill-content"
 import { injectGitMasterConfig } from "../../features/opencode-skill-loader/skill-content"
@@ -19,8 +19,17 @@ import { reportSkillBlocked, SkillLinkBlockedError } from "@oh-my-opencode/skill
 
 export function createSkillTool(options: SkillLoadOptions): ToolDefinition {
   let cachedDescription: string | null = null
+  let descriptionInputs: { readonly skills: SkillInfo[]; readonly commands: CommandInfo[] } | undefined
   // Last list core's Skill.all() returned; undefined until a read succeeds, so nothing is deduped before then.
   let coreListedSkills: readonly CoreListedSkill[] | undefined
+  const cacheDescription = (skills: SkillInfo[], commands: CommandInfo[]): string => {
+    descriptionInputs = { skills: [...skills], commands: [...commands] }
+    cachedDescription = formatCombinedDescription(skills, commands, {
+      includeSkills: options.includeSkillsInDescription,
+      coreListedSkills,
+    })
+    return cachedDescription
+  }
   const rejectedSkills = new Map<string, Error>()
   const onRejected = (name: string, error: Error) => {
     rejectedSkills.set(name, error)
@@ -89,11 +98,7 @@ export function createSkillTool(options: SkillLoadOptions): ToolDefinition {
     // check already enforces the restriction at call time.
     const publicSkills = skills.filter((s) => !s.definition.agent)
     const skillInfos = publicSkills.map(loadedSkillToInfo)
-    cachedDescription = formatCombinedDescription(skillInfos, commands, {
-      includeSkills: options.includeSkillsInDescription,
-      coreListedSkills,
-    })
-    return cachedDescription
+    return cacheDescription(skillInfos, commands)
   }
 
   if (options.skills !== undefined) {
@@ -116,20 +121,26 @@ export function createSkillTool(options: SkillLoadOptions): ToolDefinition {
       }
     }
 
-    cachedDescription = formatCombinedDescription(skillInfos, commandsForDescription, {
-      includeSkills: options.includeSkillsInDescription,
-      coreListedSkills,
-    })
+    cacheDescription(skillInfos, commandsForDescription)
     if (needsAsyncRefresh) {
       void buildDescription(true)
     }
   } else if (options.commands !== undefined) {
-    cachedDescription = formatCombinedDescription([], options.commands, {
-      includeSkills: options.includeSkillsInDescription,
-    })
+    cacheDescription([], options.commands)
   }
 
-  return tool({
+  const descriptionRenderer: SkillDescriptionRenderer = {
+    renderDescription(coreAdvertisedSkillNames) {
+      if (!descriptionInputs || coreAdvertisedSkillNames.size === 0) {
+        return cachedDescription ?? TOOL_DESCRIPTION_PREFIX
+      }
+      return formatCombinedDescription(descriptionInputs.skills, descriptionInputs.commands, {
+        includeSkills: options.includeSkillsInDescription,
+        coreAdvertisedSkillNames,
+      })
+    },
+  }
+  const definition = tool({
     get description() {
       if (cachedDescription === null) {
         void buildDescription()
@@ -231,6 +242,7 @@ export function createSkillTool(options: SkillLoadOptions): ToolDefinition {
       throw new Error(`Skill or command "${args.name}" not found. Available: ${available || "none"}`)
     },
   })
+  return Object.assign(definition, descriptionRenderer)
 }
 
 export const skill: ToolDefinition = createSkillTool({ directory: process.cwd() })

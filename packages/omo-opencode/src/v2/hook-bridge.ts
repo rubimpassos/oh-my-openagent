@@ -145,9 +145,9 @@ export async function registerV1Hooks(ctx: V2Context, hooks: V1HookMap, state?: 
     })
   }
 
-  if (systemTransform || messagesTransform || chatParams) {
-    await registerContextHook(ctx, { systemTransform, messagesTransform, chatParams, presentation })
-  }
+  await registerContextHook(ctx, {
+    systemTransform, messagesTransform, chatParams, presentation, skill: isRecord(hooks.tool) ? hooks.tool.skill : undefined,
+  })
 
   if (chatHeaders) {
     await ctx.session.hook("model.request", (event) => {
