@@ -7,6 +7,7 @@ import type { CommandInfo } from "../slashcommand/types"
 interface CombinedDescriptionOptions {
   includeSkills?: boolean
   coreListedSkills?: readonly CoreListedSkill[]
+  readonly coreAdvertisedSkillNames?: ReadonlySet<string>
 }
 
 function formatSkillCommand(skill: SkillInfo): string {
@@ -104,7 +105,10 @@ export function formatCombinedDescription(
   options: CombinedDescriptionOptions = {},
 ): string {
   const allSkills = options.includeSkills ? deduplicatePathAliasedSkills(skills ?? []) : []
-  const isRenderedByCore = createCoreRenderedSkillFilter(options.coreListedSkills)
+  const advertisedNames = options.coreAdvertisedSkillNames
+  const isRenderedByCore = advertisedNames
+    ? (skill: SkillInfo) => advertisedNames.has(normalizeSkillName(skill.name))
+    : createCoreRenderedSkillFilter(options.coreListedSkills)
   const availableSkills = allSkills.filter((skill) => !isRenderedByCore(skill))
   const availableCommands = deduplicateCommandsForPathAliasedSkills(commands ?? [], allSkills)
 
