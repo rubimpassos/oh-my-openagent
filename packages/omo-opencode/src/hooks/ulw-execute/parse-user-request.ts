@@ -35,6 +35,7 @@ export interface ParsedUserRequest {
   explicitWorktreePath: string | null
   makePr: boolean
   ship: boolean
+  light: boolean
 }
 
 const EMPTY_REQUEST: ParsedUserRequest = {
@@ -42,6 +43,7 @@ const EMPTY_REQUEST: ParsedUserRequest = {
   explicitWorktreePath: null,
   makePr: false,
   ship: false,
+  light: false,
 }
 
 export function parseUserRequest(promptText: string): ParsedUserRequest {
@@ -53,6 +55,7 @@ export function parseUserRequest(promptText: string): ParsedUserRequest {
   let explicitWorktreePath: string | null = null
   let makePr = false
   let ship = false
+  let light = false
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index]
     if (!token) continue
@@ -66,6 +69,8 @@ export function parseUserRequest(promptText: string): ParsedUserRequest {
       makePr = true
     } else if (!token.quoted && token.value === "--ship") {
       ship = true
+    } else if (!token.quoted && token.value === "--light") {
+      light = true
     } else if (token.quoted || !/^(ultrawork|ulw)$/i.test(token.value)) {
       planTokens.push(token.value)
     }
@@ -76,5 +81,6 @@ export function parseUserRequest(promptText: string): ParsedUserRequest {
     explicitWorktreePath,
     makePr,
     ship,
+    light,
   }
 }

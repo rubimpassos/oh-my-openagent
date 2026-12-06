@@ -1,12 +1,21 @@
 import type { PluginInput } from "@opencode-ai/plugin"
+import { normalizeSDKResponse } from "../../shared"
+import { log } from "../../shared/logger"
+import {
+  extractSessionErrorInfo,
+  getAbortWindowElapsedMs,
+  getTranscriptContinuationSkipReason,
+  isAbortSessionErrorName,
+  type TranscriptContinuationSkipReason,
+} from "../shared/idle-continuation-guards"
 import { dispatchInternalPrompt, isInternalPromptDispatchAccepted } from "../shared/prompt-async-gate"
+import type { MessageWithInfo } from "../todo-continuation-enforcer/types"
 import { createGoalController, type GoalController } from "./controller"
 import { hasActiveBackgroundTaskFor } from "../../features/background-agent/task-registry"
 import { buildContinuationPrompt, buildResumePrompt } from "./prompt"
 import { registerGoalWake, syncGoalFromClient } from "./sync-bridge"
 import { goalUsageFromMessages } from "./usage"
 import type { Goal } from "./types"
-import { log } from "../../shared/logger"
 
 export type GoalHookOptions = {
   readonly projectDir: string
@@ -35,6 +44,11 @@ export type GoalHook = {
 
 const HOOK_NAME = "goal"
 
+type IdleContinuationSkip =
+  | { readonly reason: "abort-window"; readonly abortElapsedMs: number }
+  | { readonly reason: "messages-fetch-failed"; readonly error: string }
+  | { readonly reason: TranscriptContinuationSkipReason }
+
 function getSessionIDFromEvent(properties: unknown): string | undefined {
   if (typeof properties === "object" && properties !== null) {
     const maybe = (properties as { sessionID?: string }).sessionID
@@ -48,19 +62,34 @@ function getSessionIDFromEvent(properties: unknown): string | undefined {
 export function createGoalHook(ctx: PluginInput, options: GoalHookOptions): GoalHook {
   const controller: GoalController = createGoalController({ projectDir: options.projectDir })
   const inFlightContinuations = new Set<string>()
+  const abortDetectedAt = new Map<string, number>()
+
+  // Same skip predicates as todo-continuation-enforcer: an idle that follows a
+  // user abort, an unanswered question, or a still-open assistant turn must not
+  // receive an internal prompt. The goal stays active, so the user's next turn
+  // resumes continuation.
+  function abortWindowSkip(sessionID: string): IdleContinuationSkip | undefined {
+    const abortElapsedMs = getAbortWindowElapsedMs(abortDetectedAt.get(sessionID), Date.now())
+    abortDetectedAt.delete(sessionID)
+    return abortElapsedMs === undefined ? undefined : { reason: "abort-window", abortElapsedMs }
+  }
+
+  function logSkippedContinuation(sessionID: string, skip: IdleContinuationSkip): void {
+    log(`[${HOOK_NAME}] Skipped idle continuation`, { sessionID, ...skip })
+  }
+
+  // One transcript read serves the skip predicates and the usage accounting, so
+  // an idle never reads the whole session history twice.
+  async function readTranscript(sessionID: string): Promise<MessageWithInfo[]> {
+    const response = await ctx.client.session.messages({
+      path: { id: sessionID },
+      query: { directory: ctx.directory },
+    })
+    return normalizeSDKResponse(response, [] as MessageWithInfo[])
+  }
 
   const hasActiveBackgroundTasks = options.hasActiveBackgroundTasks ?? hasActiveBackgroundTaskFor
   const maxTurns = options.maxTurns ?? DEFAULT_MAX_TURNS
-
-  async function readMessages(sessionID: string): Promise<unknown[] | null> {
-    try {
-      const response: unknown = await ctx.client.session.messages({ path: { id: sessionID } })
-      const data = typeof response === "object" && response !== null && "data" in response ? (response as { data: unknown }).data : response
-      return Array.isArray(data) ? data : null
-    } catch {
-      return null
-    }
-  }
 
   const retryTimers = new Map<string, ReturnType<typeof setTimeout>>()
   const retryDelayMs = options.retryDelayMs ?? 3_000
@@ -103,9 +132,28 @@ export function createGoalHook(ctx: PluginInput, options: GoalHookOptions): Goal
     }
     inFlightContinuations.add(sessionID)
     try {
-      const messages = await readMessages(sessionID)
+      const abortSkip = abortWindowSkip(sessionID)
+      if (abortSkip !== undefined) {
+        logSkippedContinuation(sessionID, abortSkip)
+        return
+      }
+      let messages: MessageWithInfo[]
+      try {
+        messages = await readTranscript(sessionID)
+      } catch (error) {
+        logSkippedContinuation(sessionID, {
+          reason: "messages-fetch-failed",
+          error: error instanceof Error ? error.message : String(error),
+        })
+        return
+      }
       if (!clientCurrent()) return
-      if (messages) controller.recordUsage(sessionID, goalUsageFromMessages(messages, initial.createdAt))
+      const transcriptReason = getTranscriptContinuationSkipReason(messages)
+      if (transcriptReason !== undefined) {
+        logSkippedContinuation(sessionID, { reason: transcriptReason })
+        return
+      }
+      controller.recordUsage(sessionID, goalUsageFromMessages(messages, initial.createdAt))
       const goal = controller.getGoal(sessionID)
       if (goal === null || goal.id !== initial.id || goal.status !== "active") return
       if (goal.tokenBudget !== undefined && goal.tokensUsed >= goal.tokenBudget) {
@@ -164,7 +212,17 @@ export function createGoalHook(ctx: PluginInput, options: GoalHookOptions): Goal
   // prompt gate holds the continuation and the next idle picks it up.
   registerGoalWake(options.projectDir, (sessionID) => { void handleSessionIdle(sessionID, true) })
 
+  function handleSessionError(sessionID: string, error: unknown): void {
+    const errorName = extractSessionErrorInfo(error)?.name
+    if (!isAbortSessionErrorName(errorName)) {
+      return
+    }
+    abortDetectedAt.set(sessionID, Date.now())
+    log(`[${HOOK_NAME}] Abort detected via session.error`, { sessionID, errorName })
+  }
+
   async function handleSessionDeleted(sessionID: string): Promise<void> {
+    abortDetectedAt.delete(sessionID)
     controller.clearGoal(sessionID)
   }
 
@@ -185,6 +243,9 @@ export function createGoalHook(ctx: PluginInput, options: GoalHookOptions): Goal
       switch (event.type) {
         case "session.idle":
           await handleSessionIdle(sessionID)
+          break
+        case "session.error":
+          handleSessionError(sessionID, (event.properties as { error?: unknown }).error)
           break
         case "session.deleted":
           await handleSessionDeleted(sessionID)

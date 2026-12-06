@@ -7,11 +7,7 @@ import {
 import { isGoalPaused } from "../hooks/goal/continuation-policy"
 import { syncGoalFromClient } from "../hooks/goal/sync-bridge"
 import { isRecord } from "./record-type-guard"
-import {
-  LIVE_ROUTE_DISPATCH_LOG,
-  LIVE_ROUTE_UNAVAILABLE_LOG,
-  configurePromptDispatchRouteResolver,
-} from "@oh-my-opencode/utils/prompt-async-gate/route-resolver"
+import { configurePromptDispatchRouteResolver } from "@oh-my-opencode/utils/prompt-async-gate/route-resolver"
 
 import {
   isPreSendConnectionFailure,
@@ -29,7 +25,6 @@ configurePromptDispatchRouteResolver({
   markLiveRouteUnavailable,
 })
 
-export { LIVE_ROUTE_DISPATCH_LOG, LIVE_ROUTE_UNAVAILABLE_LOG }
 export * from "@oh-my-opencode/utils/prompt-async-gate"
 
 const GOAL_CONTINUATION_SOURCES = new Set(["todo-continuation-enforcer", "atlas", "goal:idle-continuation"])
