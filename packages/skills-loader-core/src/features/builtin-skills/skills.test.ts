@@ -353,7 +353,7 @@ describe("createBuiltinSkills", () => {
     for (const name of ["playwright", "dev-browser", "playwright-cli", "browser", "ultimate-browsing"]) {
       expect(names).not.toContain(name)
     }
-    expect(names).toContain("git-master")
+    expect(names).toContain("git")
   })
 
   test("omitsOwnBrowserSkill drops only OMO's own browser skills, only for 'external'", () => {

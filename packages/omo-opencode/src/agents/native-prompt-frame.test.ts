@@ -113,7 +113,7 @@ describe("Native prompt frame boundary", () => {
     // when
     replaceNativePromptFrames(system, model, (next) => {
       received.push(next)
-      return "REBUILT"
+      return { frame: "REBUILT", role: "" }
     }, false, surface)
     // then
     expect(received).toEqual(rebuild ? [{

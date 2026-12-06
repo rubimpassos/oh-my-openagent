@@ -16,7 +16,7 @@ describe("parseUserRequest", () => {
     // when
     const result = parseUserRequest(request)
     // then
-    expect(result).toEqual({ planName: path, explicitWorktreePath: null, makePr: false, ship: false })
+    expect(result).toEqual({ planName: path, explicitWorktreePath: null, makePr: false, ship: false, light: false })
   })
 
   test.each([
@@ -30,7 +30,7 @@ describe("parseUserRequest", () => {
     // when
     const result = parseUserRequest(request)
     // then
-    expect(result).toEqual({ planName: path, explicitWorktreePath: null, makePr: true, ship: false })
+    expect(result).toEqual({ planName: path, explicitWorktreePath: null, makePr: true, ship: false, light: false })
   })
 
   test.each(['"', "'", '`'])("preserves literal backslashes and flag names inside %s wrappers", (quote) => {
@@ -39,7 +39,7 @@ describe("parseUserRequest", () => {
     // when
     const result = parseUserRequest(`<user-request>${quote}${path}${quote}</user-request>`)
     // then
-    expect(result).toEqual({ planName: path, explicitWorktreePath: null, makePr: false, ship: false })
+    expect(result).toEqual({ planName: path, explicitWorktreePath: null, makePr: false, ship: false, light: false })
   })
 
   test.each([
@@ -56,7 +56,7 @@ describe("parseUserRequest", () => {
     // when
     const result = parseUserRequest(request)
     // then
-    expect(result).toEqual({ planName: argument, explicitWorktreePath: null, makePr: false, ship: false })
+    expect(result).toEqual({ planName: argument, explicitWorktreePath: null, makePr: false, ship: false, light: false })
   })
 
   test.each([
@@ -75,7 +75,7 @@ describe("parseUserRequest", () => {
     // when
     const result = parseUserRequest(`<user-request>${argument}</user-request>`)
     // then
-    expect(result).toEqual({ planName: expected, explicitWorktreePath: null, makePr: false, ship: false })
+    expect(result).toEqual({ planName: expected, explicitWorktreePath: null, makePr: false, ship: false, light: false })
   })
 
   test("parses standalone flags with a quoted worktree when the plan embeds flag names", () => {
@@ -84,7 +84,7 @@ describe("parseUserRequest", () => {
     // when
     const result = parseUserRequest(`<user-request>${request}</user-request>`)
     // then
-    expect(result).toEqual({ planName: ".omo/plans/ulw --ship.md", explicitWorktreePath: "/tmp/work tree", makePr: true, ship: true })
+    expect(result).toEqual({ planName: ".omo/plans/ulw --ship.md", explicitWorktreePath: "/tmp/work tree", makePr: true, ship: true, light: false })
   })
 
   test("keeps standalone delivery flags when worktree has no value", () => {
@@ -93,7 +93,7 @@ describe("parseUserRequest", () => {
     // when
     const result = parseUserRequest(`<user-request>${request}</user-request>`)
     // then
-    expect(result).toEqual({ planName: "auth", explicitWorktreePath: null, makePr: true, ship: true })
+    expect(result).toEqual({ planName: "auth", explicitWorktreePath: null, makePr: true, ship: true, light: false })
   })
   describe("when no user-request tag", () => {
     test("#given prompt without tag #when parsing #then returns nulls", () => {

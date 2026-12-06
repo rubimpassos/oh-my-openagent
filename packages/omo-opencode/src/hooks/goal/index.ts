@@ -148,11 +148,7 @@ export function createGoalHook(ctx: PluginInput, options: GoalHookOptions): Goal
         return
       }
       if (!clientCurrent()) return
-      const transcriptReason = getTranscriptContinuationSkipReason(messages)
-      if (transcriptReason !== undefined) {
-        logSkippedContinuation(sessionID, { reason: transcriptReason })
-        return
-      }
+      // Usage and limits are settled on every idle, including one the transcript predicates below skip.
       controller.recordUsage(sessionID, goalUsageFromMessages(messages, initial.createdAt))
       const goal = controller.getGoal(sessionID)
       if (goal === null || goal.id !== initial.id || goal.status !== "active") return
@@ -162,6 +158,11 @@ export function createGoalHook(ctx: PluginInput, options: GoalHookOptions): Goal
       }
       if (goal.turnsUsed >= maxTurns) {
         controller.settle(sessionID, "blocked")
+        return
+      }
+      const transcriptReason = getTranscriptContinuationSkipReason(messages)
+      if (transcriptReason !== undefined) {
+        logSkippedContinuation(sessionID, { reason: transcriptReason })
         return
       }
       const promptText = resumed ? buildResumePrompt(goal) : buildContinuationPrompt(goal)
