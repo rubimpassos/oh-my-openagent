@@ -10,6 +10,19 @@ Releases of [rubimpassos/oh-my-openagent](https://github.com/rubimpassos/oh-my-o
 
 To release: add a `## [<version>] - YYYY-MM-DD` section here on `main` (with the `Fork-Patch: v2-support` trailer), then run the **Fork release** workflow with that version.
 
+## [5.1.101-fork.19] - 2026-12-07
+
+### Upstream 5.1.101
+
+- Brings the fork from upstream 5.1.69 to 5.1.101, including GPT-6.2 Astra and
+  Sol support: GPT lanes lead with 6.2, a GPT-6.2 prompt preset, one
+  Hephaestus prompt on 6.2 and a GPT-specific ultrawork prompt. See
+  [CHANGELOG.md](CHANGELOG.md) for upstream's changes.
+- The fork's own fix for the goal tool's context session is dropped: upstream
+  now resolves the session the same way.
+- A goal continuation is skipped when its message history cannot be read,
+  instead of continuing without usage accounting.
+
 ## [5.1.69-fork.18] - 2026-12-04
 
 ### Fixes
