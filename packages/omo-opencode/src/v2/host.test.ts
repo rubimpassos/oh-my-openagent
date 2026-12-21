@@ -3,12 +3,15 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import type { Plugin } from "@opencode/plugin"
+import type { RpcHandlers } from "@opencode/plugin/promise/rpc"
 import { afterEach, describe, expect, test } from "bun:test"
 import { tool } from "@opencode-ai/plugin/tool"
 import { z } from "zod"
 
 import { createAdapterState } from "./adapter-state"
 import { permissionsFromV1, renderAgentMarkdown } from "./agent-markdown"
+import type { clientRpc } from "./client-api-contract"
+import type { ClientCallbackRpc } from "./client-attachment"
 import { createV1PluginInput } from "./context-facade"
 import { setupOpenCodeV2 } from "./host"
 import { mcpServerFromV1 } from "./project-config"
@@ -30,6 +33,7 @@ function createFakeContext(): {
   agents: Map<string, { description?: string; mode?: string; system?: string }>
   pushEvent: (event: unknown) => void
   calls: { agent: string[]; model: unknown[]; synthetic: string[]; create: unknown[] }
+  client: { handlers?: RpcHandlers<typeof clientRpc>; callbacks?: ReturnType<ClientCallbackRpc> }
 } {
   const hooks: RegisteredHook[] = []
   const tools: Array<{ name: string; execute: (input: unknown, context: { sessionID: string; id: string; signal: AbortSignal }) => Promise<{ content: string }> }> = []
@@ -38,6 +42,7 @@ function createFakeContext(): {
   const prompts: Array<{ sessionID: string; text: string }> = []
   const calls = { agent: [] as string[], model: [] as unknown[], synthetic: [] as string[], create: [] as unknown[] }
   const pendingEvents: unknown[] = []
+  const client: { handlers?: RpcHandlers<typeof clientRpc>; callbacks?: ReturnType<ClientCallbackRpc> } = {}
   let notifyEvent: (() => void) | undefined
   const agents = new Map<string, { description?: string; mode?: string; system?: string }>([
     ["sisyphus", { description: "stale" }],
@@ -230,11 +235,17 @@ function createFakeContext(): {
     permission: {
       hook: async () => ({ async dispose() {} }),
     },
-    rpc: Object.assign(() => { throw new TypeError("No callback RPC registered in this fixture") }, {
-      register: async () => ({
-        events: { emit: async () => undefined },
-        dispose: async () => undefined,
-      }),
+    rpc: Object.assign(() => {
+      if (!client.callbacks) throw new TypeError("No callback RPC registered in this fixture")
+      return client.callbacks
+    }, {
+      register: async (_definition: typeof clientRpc, handlers: RpcHandlers<typeof clientRpc>) => {
+        client.handlers = handlers
+        return {
+          events: { emit: async () => undefined },
+          dispose: async () => undefined,
+        }
+      },
     }),
   }
 
@@ -247,6 +258,7 @@ function createFakeContext(): {
     prompts,
     agents,
     calls,
+    client,
     pushEvent(event: unknown) {
       pendingEvents.push(event)
       notifyEvent?.()
@@ -607,6 +619,47 @@ describe("OpenCode V2 adapter", () => {
     expect(restored).toEqual(["ses_auto", "ses_manual"])
     expect(fake.prompts.map((prompt) => prompt.sessionID)).toEqual(["ses_manual"])
     expect(fake.prompts[0]?.text).toBe("Continue.")
+    await cleanup?.()
+  })
+
+  const veto = [
+    { client: "none", answer: async () => ({ continue: false }), prompted: true },
+    { client: "allowing", answer: async () => ({ continue: true }), prompted: true },
+    { client: "vetoing", answer: async () => ({ continue: false }), prompted: false },
+    { client: "failing", answer: async (): Promise<{ continue: boolean }> => { throw new Error("Client unavailable") }, prompted: true },
+  ] as const
+  test.each(veto)("manual compaction with a $client client prompts: $prompted", async ({ client, answer, prompted }) => {
+    // given
+    const fake = createFakeContext()
+    const asked: string[] = []
+    const seen: string[] = []
+    fake.client.callbacks = {
+      beforeGoalContinuation: async () => ({ synchronized: true }),
+      beforeCompactionContinuation: async (request) => { asked.push(request.sessionID); return answer() },
+    }
+    const cleanup = await setupOpenCodeV2(fake.ctx, {
+      server: async () => ({
+        event: async (input: { event: { type: string; properties: { sessionID?: string } } }) => {
+          if (input.event.type === "session.idle" && input.event.properties.sessionID) seen.push(input.event.properties.sessionID)
+        },
+        "experimental.compaction.autocontinue": async () => {},
+      }),
+    })
+    const context = { signal: new AbortController().signal, error: () => { throw new Error("Unexpected RPC error") } }
+    const info = await fake.client.handlers?.describe({}, context)
+    if (client !== "none" && info) {
+      await fake.client.handlers?.attach({
+        instanceID: info.instanceID, clientID: "consumer", callbackRPCID: "consumer.v1", presentation: { surface: "chat" },
+      }, context)
+    }
+    // when
+    fake.pushEvent({ type: "session.compaction.ended", data: { sessionID: "ses_manual", reason: "manual" } })
+    fake.pushEvent({ type: "session.idle", data: { sessionID: "ses_manual" } })
+    fake.pushEvent({ type: "session.idle", data: { sessionID: "ses_sentinel" } })
+    await waitFor(() => seen.includes("ses_sentinel"))
+    // then
+    expect(asked).toEqual(client === "none" ? [] : ["ses_manual"])
+    expect(fake.prompts.map((prompt) => prompt.text)).toEqual(prompted ? ["Continue."] : [])
     await cleanup?.()
   })
 

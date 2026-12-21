@@ -47,6 +47,7 @@ export async function setupOpenCodeV2(
   let api: Awaited<ReturnType<typeof startClientApi>> | undefined
   const stopEvents = await registerV1Hooks(ctx, hooks, state, {
     surface: () => api?.surface() ?? "terminal",
+    allowCompactionContinuation: async (sessionID) => api ? api.allowCompactionContinuation(sessionID) : true,
   })
   const scratch: AgentConfigInput = { [hostLoadsNativeAgents]: true }
   if (typeof hooks.config === "function") {

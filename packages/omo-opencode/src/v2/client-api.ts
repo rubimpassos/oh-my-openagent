@@ -27,6 +27,7 @@ export type ClientApi = {
   readonly dispose: () => Promise<void>
   readonly surface: () => "terminal" | "chat"
   readonly invalidate: () => Promise<void>
+  readonly allowCompactionContinuation: (sessionID: string) => Promise<boolean>
 }
 
 export async function startClientApi(input: ClientApiOptions): Promise<ClientApi> {
@@ -116,5 +117,5 @@ export async function startClientApi(input: ClientApiOptions): Promise<ClientApi
     await dispose()
     throw error
   }
-  return { dispose, surface: attachment.surface, invalidate }
+  return { dispose, surface: attachment.surface, invalidate, allowCompactionContinuation: attachment.allowCompactionContinuation }
 }

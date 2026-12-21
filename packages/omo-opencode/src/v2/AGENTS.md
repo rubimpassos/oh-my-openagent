@@ -18,6 +18,8 @@ The pre-continuation callback must remain reentrant: never await a client while
 holding a mutation lock, or await the resume wake from its RPC handler. Failed
 callbacks block the attempt. After every await, preserve checks on attachment
 generation, goal ID and location. A stale detach cannot remove its successor.
+The compaction callback is the exception: it only vetoes the post-compaction
+`Continue.`, so a failed or missing method continues as without a client.
 
 The public contract is also exported as `oh-my-opencode/client-api`. Generate
 consumer copies with `node script/export-client-api.mjs <vendor-directory>` and

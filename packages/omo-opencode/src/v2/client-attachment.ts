@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto"
 import type { z } from "zod"
+import { log } from "../shared/logger"
 import { clientRpc, continuationRpc, type ClientAttachment } from "./client-api-contract"
 
-type Callback = ReturnType<typeof continuationRpc>["methods"]["beforeGoalContinuation"]
+type Callbacks = ReturnType<typeof continuationRpc>["methods"]
+type CallbackCall<Method extends keyof Callbacks> = (
+  input: z.input<Callbacks[Method]["input"]>,
+  options: { readonly signal: AbortSignal },
+) => Promise<z.output<Callbacks[Method]["output"]>>
 export type ClientCallbackRpc = (definition: ReturnType<typeof continuationRpc>) => {
-  readonly beforeGoalContinuation: (
-    input: z.input<Callback["input"]>,
-    options: { readonly signal: AbortSignal },
-  ) => Promise<z.output<Callback["output"]>>
+  readonly [Method in keyof Callbacks]: CallbackCall<Method>
 }
 
 type AttachedClient = z.infer<typeof clientRpc.methods.describe.output>["client"]
@@ -18,10 +20,34 @@ export function createClientAttachment(rpc: ClientCallbackRpc) {
   const instanceID = randomUUID()
   let client: (NonNullable<AttachedClient> & { readonly callbackRPCID: string }) | null = null
   let disposed = false
+  let failureLogged: ClientAttachment | null = null
   const matches = (attachment: ClientAttachment): boolean => (
     !disposed && client !== null &&
     attachment.instanceID === instanceID && attachment.generation === client.attachment.generation
   )
+  const allowCompactionContinuation = async (sessionID: string): Promise<boolean> => {
+    const captured = client
+    if (!captured) return !disposed
+    let answer: boolean
+    try {
+      const result = await rpc(continuationRpc(captured.callbackRPCID)).beforeCompactionContinuation({
+        attachment: { ...captured.attachment }, sessionID,
+      }, { signal: AbortSignal.timeout(5000) })
+      answer = result.continue
+    } catch (error) {
+      if (failureLogged !== captured.attachment) {
+        failureLogged = captured.attachment
+        log("[oh-my-openagent] compaction continuation callback failed; continuing", {
+          clientID: captured.clientID,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+      answer = true
+    }
+    if (disposed) return false
+    // The answer belongs to the attachment that gave it: ask the client that owns the location now.
+    return client === captured ? answer : allowCompactionContinuation(sessionID)
+  }
   return {
     instanceID,
     describe(): AttachedClient {
@@ -58,6 +84,7 @@ export function createClientAttachment(rpc: ClientCallbackRpc) {
       }
       return () => !disposed && client === captured
     },
+    allowCompactionContinuation,
     dispose(): void {
       disposed = true
       client = null

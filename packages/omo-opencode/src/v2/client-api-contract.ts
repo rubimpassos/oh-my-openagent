@@ -178,6 +178,10 @@ export const continuationRpc = (id: string) => ({
       }).strict(),
       output: z.object({ synchronized: z.literal(true) }),
     },
+    beforeCompactionContinuation: {
+      input: z.object({ attachment: ClientAttachmentSchema, sessionID }).strict(),
+      output: z.object({ continue: z.boolean() }),
+    },
   },
   events: {},
 } as const)

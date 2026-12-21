@@ -45,6 +45,7 @@ async function fixture(goalEnabled = true) {
       beforeGoalContinuation: async (request: z.infer<typeof definition.methods.beforeGoalContinuation.input>) => (
         definition.methods.beforeGoalContinuation.output.parse(await callback(definition.methods.beforeGoalContinuation.input.parse(request)))
       ),
+      beforeCompactionContinuation: async () => ({ continue: true }),
     }),
     { register: async (_definition: typeof clientRpc, registered: Handlers) => {
       handlers = registered

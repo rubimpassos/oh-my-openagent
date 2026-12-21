@@ -10,6 +10,11 @@ import { registerContextHook, type ClientPresentation } from "./context-hook"
 
 type V2Context = Plugin.Context
 
+/** What the attached client decides for this location; absent decisions keep standalone behavior. */
+export type ClientBridge = ClientPresentation & {
+  readonly allowCompactionContinuation?: (sessionID: string) => Promise<boolean>
+}
+
 export type V1HookMap = Record<string, unknown>
 
 function asHandler(value: unknown): V1Handler | undefined {
@@ -53,6 +58,7 @@ async function continueAfterManualCompaction(
   state: AdapterState | undefined,
   event: ReturnType<typeof toV1Event>,
   autocontinue: V1Handler | undefined,
+  client: ClientBridge | undefined,
 ): Promise<void> {
   if (!state) return
   const sessionID = typeof event.properties.sessionID === "string" ? event.properties.sessionID : undefined
@@ -67,6 +73,7 @@ async function continueAfterManualCompaction(
   }
   if (event.type === "session.idle" && state.pendingManualContinue.has(sessionID)) {
     state.pendingManualContinue.delete(sessionID)
+    if (client?.allowCompactionContinuation && !await client.allowCompactionContinuation(sessionID)) return
     await ctx.session.prompt({ sessionID, text: "Continue." })
   }
 }
@@ -120,7 +127,7 @@ function resultText(content: unknown): string {
   return JSON.stringify(content ?? "")
 }
 
-export async function registerV1Hooks(ctx: V2Context, hooks: V1HookMap, state?: AdapterState, presentation?: ClientPresentation): Promise<() => void> {
+export async function registerV1Hooks(ctx: V2Context, hooks: V1HookMap, state?: AdapterState, client?: ClientBridge): Promise<() => void> {
   const controller = new AbortController()
   const chatMessage = asHandler(hooks["chat.message"])
   const chatParams = asHandler(hooks["chat.params"])
@@ -146,7 +153,7 @@ export async function registerV1Hooks(ctx: V2Context, hooks: V1HookMap, state?: 
   }
 
   await registerContextHook(ctx, {
-    systemTransform, messagesTransform, chatParams, presentation, skill: isRecord(hooks.tool) ? hooks.tool.skill : undefined,
+    systemTransform, messagesTransform, chatParams, presentation: client, skill: isRecord(hooks.tool) ? hooks.tool.skill : undefined,
   })
 
   if (chatHeaders) {
@@ -264,7 +271,7 @@ export async function registerV1Hooks(ctx: V2Context, hooks: V1HookMap, state?: 
           for (const event of withV1Lifecycle(toV1Event(raw))) {
             noteRuntimeEvent(state, event)
             if (eventHandler) await safeCall("event", () => eventHandler({ event }))
-            await safeCall("compaction.autocontinue", () => continueAfterManualCompaction(ctx, state, event, autocontinue))
+            await safeCall("compaction.autocontinue", () => continueAfterManualCompaction(ctx, state, event, autocontinue, client))
           }
         }
       } catch (error) {

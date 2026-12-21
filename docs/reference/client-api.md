@@ -122,6 +122,9 @@ const registration = await ctx.rpc.register(continuationRpc(callbackID), {
     await synchronizeSession(request, context.signal)
     return { synchronized: true }
   },
+  beforeCompactionContinuation: async (request) => {
+    return { continue: shouldResumeAfterCompaction(request.sessionID) }
+  },
 })
 const attached = await omo.attach({
   instanceID: description.instanceID,
@@ -149,6 +152,16 @@ Use the callback's cancellation signal and bounded operations. A failed or
 timed-out callback blocks that continuation attempt and leaves the goal
 intact; it does not detach the consumer. OmO checks the goal and attachment
 again after asynchronous inspections and immediately before dispatch.
+
+After a compaction that OpenCode reports with reason `manual`, OmO sends
+`Continue.` on the session's next idle. Before that prompt it calls
+`beforeCompactionContinuation` with the attachment and `sessionID`. Return
+`{continue: false}` to leave the session idle; OmO drops the pending
+continuation and sends nothing. `{continue: true}` sends the prompt. Unlike
+the goal callback, a failure does not block: a rejected, timed-out (5 seconds)
+or unsupported callback, such as one registered by a consumer that predates
+this method, is logged once per attachment and the prompt is sent as it is
+without a consumer. Without an attached consumer OmO always continues.
 
 Accepted `detach(attachment)` invalidates pending callback results, restores
 the default presentation for future requests and preserves the goals without

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { clientRpc } from "./client-api-contract"
+import { clientRpc, continuationRpc } from "./client-api-contract"
 
 describe("client goal RPC input boundary", () => {
   const target = { action: "update", sessionID: "ses_target", expectedGoalID: "goal_target" }
@@ -31,4 +31,32 @@ describe("client goal RPC input boundary", () => {
     // then
     expect(parsed).toEqual({ ...target, status: "active", objective: "Ship the update", tokenBudget: null })
   })
+})
+
+describe("compaction continuation callback boundary", () => {
+  const method = continuationRpc("companion.v1").methods.beforeCompactionContinuation
+  const attachment = { instanceID: "instance", generation: "generation" }
+
+  test("accepts the attachment and session and returns a boolean decision", () => {
+    // given
+    const input = { attachment, sessionID: "ses_target" }
+    // when
+    const parsed = method.input.parse(input)
+    // then
+    expect(parsed).toEqual(input)
+    expect(method.output.parse({ continue: false })).toEqual({ continue: false })
+  })
+
+  for (const [name, input] of [
+    ["a missing attachment", { sessionID: "ses_target" }],
+    ["a path as session identity", { attachment, sessionID: "../other" }],
+    ["extra goal identity", { attachment, sessionID: "ses_target", expectedGoalID: "goal" }],
+  ] as const) {
+    test(`refuses ${name}`, () => {
+      // when
+      const parsed = method.input.safeParse(input)
+      // then
+      expect(parsed.success).toBe(false)
+    })
+  }
 })
