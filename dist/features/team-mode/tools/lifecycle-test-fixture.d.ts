@@ -46,6 +46,7 @@ export declare const createTeamRunMock: import("bun:test").Mock<(spec: TeamSpec,
         status: "completed" | "errored" | "idle" | "pending" | "running" | "shutdown_approved";
         color?: string | undefined;
         worktreePath?: string | undefined;
+        worktreeCreated?: string | undefined;
         lastInjectedTurnMarker?: string | undefined;
         pendingInjectedMessageIds: string[];
     }[];
@@ -154,6 +155,7 @@ export declare const loadRuntimeStateMock: import("bun:test").Mock<(teamRunId: s
         status: "completed" | "errored" | "idle" | "pending" | "running" | "shutdown_approved";
         color?: string | undefined;
         worktreePath?: string | undefined;
+        worktreeCreated?: string | undefined;
         lastInjectedTurnMarker?: string | undefined;
         pendingInjectedMessageIds: string[];
     }[];

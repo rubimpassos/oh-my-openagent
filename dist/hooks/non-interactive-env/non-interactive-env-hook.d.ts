@@ -1,7 +1,6 @@
 import type { PluginInput } from "@opencode-ai/plugin";
 import type { ShellType } from "../../shared/shell-env";
 export * from "./constants";
-export * from "./detector";
 export * from "./types";
 export interface NonInteractiveEnvHookDeps {
     readonly resolveShellType: () => ShellType;

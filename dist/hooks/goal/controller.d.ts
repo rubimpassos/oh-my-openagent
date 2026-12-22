@@ -1,4 +1,4 @@
-import type { Goal, GoalStatus, TokenUsageSnapshot } from "./types";
+import type { Goal, TokenUsageSnapshot } from "./types";
 export type GoalControllerOptions = {
     readonly projectDir: string;
 };
@@ -36,4 +36,3 @@ export declare function createGoalController(options: GoalControllerOptions): {
     accountUsage(sessionID: string, usage: TokenUsageSnapshot, elapsedSeconds: number): Goal | null;
     updateTui(sessionID: string): void;
 };
-export declare function goalStatusForTui(status: GoalStatus): "in_progress" | "complete";

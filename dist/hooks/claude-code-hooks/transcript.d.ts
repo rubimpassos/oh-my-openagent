@@ -1,7 +1,6 @@
 import type { TranscriptEntry } from "./types";
 export declare function getTranscriptPath(sessionId: string): string;
 export declare function appendTranscriptEntry(sessionId: string, entry: TranscriptEntry): void;
-export declare const TRANSCRIPT_CACHE_TTL_MS: number;
 /**
  * Clear transcript cache for a specific session or all sessions.
  * Call on session.deleted to prevent memory accumulation.

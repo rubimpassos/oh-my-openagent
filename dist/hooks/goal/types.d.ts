@@ -1,6 +1,5 @@
 import { z } from "zod";
-export declare const GOAL_STATUS_VALUES: readonly ["active", "paused", "complete", "blocked", "budgetLimited"];
-export declare const GoalStatusSchema: z.ZodEnum<{
+declare const GoalStatusSchema: z.ZodEnum<{
     active: "active";
     blocked: "blocked";
     budgetLimited: "budgetLimited";
@@ -8,7 +7,7 @@ export declare const GoalStatusSchema: z.ZodEnum<{
     paused: "paused";
 }>;
 export type GoalStatus = z.infer<typeof GoalStatusSchema>;
-export declare const GoalSchema: z.ZodObject<{
+declare const GoalSchema: z.ZodObject<{
     id: z.ZodString;
     sessionID: z.ZodString;
     objective: z.ZodString;
@@ -73,7 +72,7 @@ export type GoalUpdate = {
     readonly tokenBudget?: number | null;
     readonly turnsUsed?: number;
 };
-export declare const GoalToolSnapshotSchema: z.ZodObject<{
+declare const GoalToolSnapshotSchema: z.ZodObject<{
     sessionID: z.ZodString;
     objective: z.ZodString;
     status: z.ZodEnum<{
@@ -108,3 +107,4 @@ export declare const GoalToolResponseSchema: z.ZodObject<{
 }, z.core.$strip>;
 export type GoalToolResponse = z.infer<typeof GoalToolResponseSchema>;
 export type GoalAccountingMode = "active" | "activeOrComplete";
+export {};

@@ -5,5 +5,4 @@ export type ParsedRalphLoopArguments = {
     completionPromise?: string;
     strategy?: RalphLoopStrategy;
 };
-export declare function isRalphLoopResumeArgument(rawArguments: string): boolean;
 export declare function parseRalphLoopArguments(rawArguments: string): ParsedRalphLoopArguments;

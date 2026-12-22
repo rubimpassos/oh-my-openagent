@@ -1,5 +1,5 @@
 import { z } from "zod";
-export declare const SisyphusTasksConfigSchema: z.ZodObject<{
+declare const SisyphusTasksConfigSchema: z.ZodObject<{
     storage_path: z.ZodOptional<z.ZodString>;
     task_list_id: z.ZodOptional<z.ZodString>;
     claude_code_compat: z.ZodDefault<z.ZodBoolean>;
@@ -13,3 +13,4 @@ export declare const SisyphusConfigSchema: z.ZodObject<{
 }, z.core.$strip>;
 export type SisyphusTasksConfig = z.infer<typeof SisyphusTasksConfigSchema>;
 export type SisyphusConfig = z.infer<typeof SisyphusConfigSchema>;
+export {};

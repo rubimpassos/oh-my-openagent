@@ -5,7 +5,6 @@ export interface ConfigContext {
     paths: OpenCodeConfigPaths;
 }
 export declare function initConfigContext(binary: OpenCodeBinaryType, version: string | null): void;
-export declare function getConfigContext(): ConfigContext;
 export declare function resetConfigContext(): void;
 export declare function getConfigDir(): string;
 export declare function getConfigJson(): string;

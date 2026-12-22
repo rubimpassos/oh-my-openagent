@@ -5,6 +5,5 @@ type RemoteMcpConfig = {
     readonly headers?: Record<string, string>;
     readonly oauth: false;
 };
-export declare function createContext7Config(env?: Record<string, string | undefined>): RemoteMcpConfig;
 export declare const context7: RemoteMcpConfig;
 export {};

@@ -1,12 +1,5 @@
 import { z } from "zod";
 import type { TmuxConfig, TmuxIsolation, TmuxLayout } from "@oh-my-opencode/tmux-core";
-export declare const TmuxLayoutSchema: z.ZodEnum<{
-    "even-horizontal": "even-horizontal";
-    "even-vertical": "even-vertical";
-    "main-horizontal": "main-horizontal";
-    "main-vertical": "main-vertical";
-    tiled: "tiled";
-}>;
 export declare const TmuxIsolationSchema: z.ZodEnum<{
     inline: "inline";
     session: "session";

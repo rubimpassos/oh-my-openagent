@@ -5,11 +5,6 @@ interface OutputPart {
     text?: string;
     [key: string]: unknown;
 }
-interface InjectionResult {
-    injected: boolean;
-    contextLength: number;
-}
-export declare function injectPendingContext(collector: ContextCollector, sessionID: string, parts: OutputPart[]): InjectionResult;
 interface ChatMessageInput {
     sessionID: string;
     agent?: string;

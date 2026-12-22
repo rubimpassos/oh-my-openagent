@@ -1,7 +1,6 @@
 export declare const HOOK_NAME = "prometheus-md-only";
 export declare const PROMETHEUS_AGENT = "prometheus";
 export declare const ALLOWED_EXTENSIONS: string[];
-export declare const ALLOWED_PATH_PREFIX = ".omo";
 export declare const BLOCKED_TOOLS: string[];
 /** opencode swaps edit/write for apply_patch on gpt-* models; its paths live in the patch body (omo#11367). */
 export declare const PATCH_TOOLS: string[];
@@ -12,6 +11,5 @@ export declare const PATCH_TOOLS: string[];
  * flags as indirect prompt injection in user-role content (#4036).
  */
 export declare const PLANNING_CONTEXT_OPEN = "<planning-context source=\"prometheus-read-only\">";
-export declare const PLANNING_CONTEXT_CLOSE = "</planning-context>";
 export declare const PLANNING_CONSULT_WARNING: string;
 export declare const PROMETHEUS_WORKFLOW_REMINDER: string;

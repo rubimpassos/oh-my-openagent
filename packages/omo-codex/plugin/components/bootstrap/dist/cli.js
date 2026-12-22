@@ -219,7 +219,15 @@ async function removeStaleLock(lockPath, now, staleMs) {
 // components/bootstrap/src/environment.ts
 import { stat as stat2 } from "node:fs/promises";
 import { readFile as readFile3 } from "node:fs/promises";
+
+// ../../utils/src/home-directory.ts
 import { homedir as homedir2 } from "node:os";
+function userHomeDir(env = process.env, platform = process.platform) {
+  const fromEnv = platform === "win32" ? env["USERPROFILE"] : env["HOME"];
+  return fromEnv ? fromEnv : homedir2();
+}
+
+// components/bootstrap/src/environment.ts
 import { dirname as dirname3, join as join3, resolve } from "node:path";
 var INSTALL_SNAPSHOT_FILENAME = "lazycodex-install.json";
 var DEFAULT_MARKETPLACE_NAME = "sisyphuslabs";
@@ -309,7 +317,7 @@ async function resolveCodexHome(options) {
       }
     }
   }
-  return { path: join3(homedir2(), ".codex"), source: "default" };
+  return { path: join3(userHomeDir(), ".codex"), source: "default" };
 }
 function resolveBootstrapStatePath(pluginData) {
   return join3(pluginData, "bootstrap", "state.json");
@@ -442,8 +450,7 @@ async function readOptionalFile(path) {
 
 // components/bootstrap/src/worker.ts
 import { appendFile as appendFile2, mkdir as mkdir8, readFile as readFile17 } from "node:fs/promises";
-import { homedir as homedir5 } from "node:os";
-import { dirname as dirname10, join as join25, resolve as resolve8 } from "node:path";
+import { dirname as dirname10, join as join27, resolve as resolve10 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // components/bootstrap/src/provision.ts
@@ -453,7 +460,6 @@ import { dirname as dirname4, join as join7 } from "node:path";
 import { promisify } from "node:util";
 
 // ../../utils/src/ast-grep/sg-candidates.ts
-import { homedir as homedir3 } from "node:os";
 import { join as join4 } from "node:path";
 
 // ../../utils/src/ast-grep/sg-manifest.ts
@@ -559,7 +565,7 @@ function planSgCandidates(options) {
   const env = options.env ?? process.env;
   const platform = options.platform ?? process.platform;
   const arch = options.arch ?? process.arch;
-  const homeDir = options.homeDir ?? homedir3();
+  const homeDir = options.homeDir ?? userHomeDir();
   return {
     afterPath: homebrewCandidates(platform),
     beforePath: [
@@ -1005,7 +1011,7 @@ async function defaultVersionProbe2(binaryPath) {
 
 // components/bootstrap/src/setup.ts
 import { copyFile as copyFile2, mkdir as mkdir7, readFile as readFile16, readdir as readdir5, rm as rm12, stat as stat5 } from "node:fs/promises";
-import { join as join24 } from "node:path";
+import { join as join26 } from "node:path";
 
 // ../../../node_modules/.bun/zod@4.6.7/node_modules/zod/v4/core/util.js
 function getEnumValues(entries) {
@@ -7159,6 +7165,18 @@ var OmoGitMasterSettingsSchema = OmoGitMasterSettingsLayerSchema.extend({
   git_env_prefix: GitEnvPrefixSchema.default("GIT_MASTER=1")
 }).strict();
 
+// ../../omo-config-core/src/schema/keyword-detector.ts
+var KeywordTypeSchema = _enum(["ultrawork", "team", "hyperplan", "hyperplan-ultrawork"]);
+var OmoKeywordDetectorSettingsSchema = object({
+  enabled_expansions: array(KeywordTypeSchema).optional(),
+  disabled_keywords: array(KeywordTypeSchema).optional()
+});
+
+// ../../omo-config-core/src/schema/github-cli-reminder.ts
+var OmoGithubCliReminderSettingsSchema = object({
+  enabled: boolean2().optional()
+}).strict();
+
 // ../../omo-config-core/src/schema/harness.ts
 var HARNESS_IDS = ["codex", "opencode", "omo"];
 var OMO_CONFIG_HARNESS_IDS = ["opencode", "native", "codex"];
@@ -7590,7 +7608,7 @@ var OmoTaskSettingsSchema = object({
   process_runner: _enum(["host", "child-process"]).default("host"),
   host_engine_policy: _enum(["upgrade", "fallback"]).default("upgrade"),
   host_idle_exit_ms: number2().int().positive().optional(),
-  host_shard_prewarm: _enum(["off", "first-turn", "session-start"]).default("first-turn"),
+  host_shard_prewarm: _enum(["off", "intent", "first-turn", "session-start"]).default("intent"),
   default_concurrency: number2().int().nonnegative().default(5),
   global_concurrency: number2().int().nonnegative().default(8),
   provider_concurrency: record(string2(), number2().int().nonnegative()).optional(),
@@ -7640,7 +7658,7 @@ var OmoTaskSettingsLayerSchema = object({
   process_runner: _enum(["host", "child-process"]).optional(),
   host_engine_policy: _enum(["upgrade", "fallback"]).optional(),
   host_idle_exit_ms: number2().int().positive().optional(),
-  host_shard_prewarm: _enum(["off", "first-turn", "session-start"]).optional(),
+  host_shard_prewarm: _enum(["off", "intent", "first-turn", "session-start"]).optional(),
   default_concurrency: number2().int().nonnegative().optional(),
   global_concurrency: number2().int().nonnegative().optional(),
   provider_concurrency: record(string2(), number2().int().nonnegative()).optional(),
@@ -7756,12 +7774,31 @@ var OmoProvenanceSettingsSchema = object({
   }).strict()).optional()
 }).strict();
 
+// ../../omo-config-core/src/schema/session-wake.ts
+var OmoSessionWakeSettingsSchema = object({
+  same_device: boolean2().optional(),
+  wake_limit: number2().int().min(0).optional()
+}).strict();
+
+// ../../omo-config-core/src/schema/operator-alerts.ts
+var OmoOperatorAlertsSettingsSchema = object({
+  error_streak: object({
+    threshold: number2().int().min(1).optional(),
+    realert_minutes: number2().min(0).optional(),
+    threads: array(string2().trim().min(1)).optional(),
+    webhook_url_env: string2().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).optional()
+  }).strict().optional()
+}).strict();
+
 // ../../omo-config-core/src/schema/config.ts
 var OmoOpenCodeHarnessConfigSchema = record(string2(), unknown());
 var OmoDisabledSkillsSchema = array(string2());
+var OmoEnabledSkillsSchema = array(string2());
 var OmoExcludedModelsSchema = array(string2());
 var OmoTypedHarnessConfigSchema = object({
   provenance: OmoProvenanceSettingsSchema.optional(),
+  session_wake: OmoSessionWakeSettingsSchema.optional(),
+  operator_alerts: OmoOperatorAlertsSettingsSchema.optional(),
   formatOnMutation: OmoFormatOnMutationLayerSchema.optional(),
   categories: OmoCategoriesConfigSchema.optional(),
   agents: OmoAgentsConfigSchema.optional(),
@@ -7778,10 +7815,15 @@ var OmoTypedHarnessConfigSchema = object({
   side_panel: OmoSidePanelSettingsLayerSchema.optional(),
   computer: OmoComputerSettingsLayerSchema.optional(),
   disabled_skills: OmoDisabledSkillsSchema.optional(),
+  enabled_skills: OmoEnabledSkillsSchema.optional(),
+  keyword_detector: OmoKeywordDetectorSettingsSchema.optional(),
+  github_cli_reminder: OmoGithubCliReminderSettingsSchema.optional(),
   exclude_models: OmoExcludedModelsSchema.optional()
 }).strict();
 var OmoConfigProfileSchema = object({
   provenance: OmoProvenanceSettingsSchema.optional(),
+  session_wake: OmoSessionWakeSettingsSchema.optional(),
+  operator_alerts: OmoOperatorAlertsSettingsSchema.optional(),
   formatOnMutation: OmoFormatOnMutationLayerSchema.optional(),
   categories: OmoCategoriesConfigSchema.optional(),
   agents: OmoAgentsConfigSchema.optional(),
@@ -7798,6 +7840,9 @@ var OmoConfigProfileSchema = object({
   side_panel: OmoSidePanelSettingsLayerSchema.optional(),
   computer: OmoComputerSettingsLayerSchema.optional(),
   disabled_skills: OmoDisabledSkillsSchema.optional(),
+  enabled_skills: OmoEnabledSkillsSchema.optional(),
+  keyword_detector: OmoKeywordDetectorSettingsSchema.optional(),
+  github_cli_reminder: OmoGithubCliReminderSettingsSchema.optional(),
   exclude_models: OmoExcludedModelsSchema.optional(),
   "[opencode]": OmoOpenCodeHarnessConfigSchema.optional(),
   "[native]": OmoTypedHarnessConfigSchema.optional(),
@@ -7806,6 +7851,8 @@ var OmoConfigProfileSchema = object({
 }).strict();
 var OmoConfigSchema = object({
   provenance: OmoProvenanceSettingsSchema.optional(),
+  session_wake: OmoSessionWakeSettingsSchema.optional(),
+  operator_alerts: OmoOperatorAlertsSettingsSchema.optional(),
   formatOnMutation: OmoFormatOnMutationSchema.optional(),
   $schema: string2().optional(),
   categories: OmoCategoriesConfigSchema.optional(),
@@ -7823,6 +7870,9 @@ var OmoConfigSchema = object({
   side_panel: OmoSidePanelSettingsSchema.optional(),
   computer: OmoComputerSettingsSchema.optional(),
   disabled_skills: OmoDisabledSkillsSchema.optional(),
+  enabled_skills: OmoEnabledSkillsSchema.optional(),
+  keyword_detector: OmoKeywordDetectorSettingsSchema.optional(),
+  github_cli_reminder: OmoGithubCliReminderSettingsSchema.optional(),
   exclude_models: OmoExcludedModelsSchema.optional(),
   "[opencode]": OmoOpenCodeHarnessConfigSchema.optional(),
   "[native]": OmoTypedHarnessConfigSchema.optional(),
@@ -7834,6 +7884,8 @@ var OmoConfigSchema = object({
 }).strict();
 var OmoConfigLayerSchema = object({
   provenance: OmoProvenanceSettingsSchema.optional(),
+  session_wake: OmoSessionWakeSettingsSchema.optional(),
+  operator_alerts: OmoOperatorAlertsSettingsSchema.optional(),
   formatOnMutation: OmoFormatOnMutationLayerSchema.optional(),
   $schema: string2().optional(),
   categories: OmoCategoriesConfigSchema.optional(),
@@ -7851,6 +7903,9 @@ var OmoConfigLayerSchema = object({
   side_panel: OmoSidePanelSettingsLayerSchema.optional(),
   computer: OmoComputerSettingsLayerSchema.optional(),
   disabled_skills: OmoDisabledSkillsSchema.optional(),
+  enabled_skills: OmoEnabledSkillsSchema.optional(),
+  keyword_detector: OmoKeywordDetectorSettingsSchema.optional(),
+  github_cli_reminder: OmoGithubCliReminderSettingsSchema.optional(),
   exclude_models: OmoExcludedModelsSchema.optional(),
   "[opencode]": OmoOpenCodeHarnessConfigSchema.optional(),
   "[native]": OmoTypedHarnessConfigSchema.optional(),
@@ -7864,7 +7919,7 @@ var OmoConfigLayerSchema = object({
 // ../../omo-config-core/src/schema/legacy-category-names.ts
 var LEGACY_CATEGORY_NAME_ALIASES = { deep: "deep-low" };
 function canonicalCategoryName(name) {
-  return Object.hasOwn(LEGACY_CATEGORY_NAME_ALIASES, name) ? LEGACY_CATEGORY_NAME_ALIASES[name] : name;
+  return Object.hasOwn(LEGACY_CATEGORY_NAME_ALIASES, name) ? LEGACY_CATEGORY_NAME_ALIASES[name] ?? name : name;
 }
 function isRecord7(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -7919,7 +7974,7 @@ function canonicalizeLegacyCategoryNames(document) {
 
 // ../../omo-config-core/src/schema/legacy-harness-names.ts
 function canonicalHarnessName(name) {
-  return Object.hasOwn(OMO_CONFIG_LEGACY_HARNESS_ALIASES, name) ? OMO_CONFIG_LEGACY_HARNESS_ALIASES[name] : name;
+  return Object.hasOwn(OMO_CONFIG_LEGACY_HARNESS_ALIASES, name) ? OMO_CONFIG_LEGACY_HARNESS_ALIASES[name] ?? name : name;
 }
 function harnessBlockKey(harness) {
   return `[${harness}]`;
@@ -7965,59 +8020,8 @@ function canonicalizeLegacyHarnessBlocks(document) {
   return { document: canonicalized, renames };
 }
 
-// ../../omo-config-core/src/loader/types.ts
-import { existsSync as existsSync2, lstatSync, readFileSync, realpathSync } from "node:fs";
-var MERGED_OMO_CONFIG_PATH = "(merged omo config)";
-var DEFAULT_READ_FILE_SYSTEM = {
-  existsSync: existsSync2,
-  lstatSync,
-  readFileSync,
-  realpathSync
-};
-
-// ../../omo-config-core/src/loader/disabled-skills.ts
-function toRecord(value) {
-  if (value === null || typeof value !== "object" || Array.isArray(value))
-    return;
-  return value;
-}
-function namesAt(record, key) {
-  const value = record?.[key];
-  if (!Array.isArray(value))
-    return [];
-  return value.filter((entry) => typeof entry === "string" && entry.trim() !== "");
-}
-function harnessBlockKeys(harness) {
-  const canonical = canonicalHarnessName(harness);
-  const legacy = Object.entries(OMO_CONFIG_LEGACY_HARNESS_ALIASES).filter(([, target]) => target === canonical).map(([name]) => harnessBlockKey(name));
-  return [harnessBlockKey(canonical), ...legacy];
-}
-function scopesOf(config, harness) {
-  if (harness === undefined)
-    return [config];
-  return [config, ...harnessBlockKeys(harness).map((key) => toRecord(config[key]))];
-}
-function collectExcludedModels(options) {
-  return collectUnionedList("exclude_models", options);
-}
-function collectUnionedList(key, options) {
-  const names = new Set;
-  for (const layer of options.layers) {
-    const config = toRecord(layer.config);
-    if (config === undefined)
-      continue;
-    const profile = options.profile === undefined ? undefined : toRecord(toRecord(config["profiles"])?.[options.profile]);
-    const scopes = [
-      ...scopesOf(config, options.harness),
-      ...profile === undefined ? [] : scopesOf(profile, options.harness)
-    ];
-    for (const scope of scopes) {
-      for (const name of namesAt(scope, key))
-        names.add(name.trim());
-    }
-  }
-  return [...names];
-}
+// ../../omo-config-core/src/loader/agent-dir-only.ts
+import { join as join8, resolve as resolve3 } from "node:path";
 
 // ../../../node_modules/.bun/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/scanner.js
 function createScanner(text, ignoreTrivia = false) {
@@ -8860,6 +8864,138 @@ function printParseErrorCode(code) {
   return "<unknown ParseErrorCode>";
 }
 
+// ../../omo-config-core/src/internal/jsonc-parse.ts
+function stripBom(content) {
+  return content.charCodeAt(0) === 65279 ? content.slice(1) : content;
+}
+function parseJsoncSafe(content) {
+  const errors = [];
+  const data = parse4(stripBom(content), errors, {
+    allowTrailingComma: true,
+    disallowComments: false
+  });
+  return {
+    data: errors.length > 0 ? null : data,
+    errors: errors.map((e) => ({
+      message: printParseErrorCode(e.error),
+      offset: e.offset,
+      length: e.length
+    }))
+  };
+}
+
+// ../../omo-config-core/src/loader/types.ts
+import { existsSync as existsSync2, lstatSync, readFileSync, realpathSync } from "node:fs";
+var MERGED_OMO_CONFIG_PATH = "(merged omo config)";
+var DEFAULT_READ_FILE_SYSTEM = {
+  existsSync: existsSync2,
+  lstatSync,
+  readFileSync,
+  realpathSync
+};
+
+// ../../omo-config-core/src/loader/agent-dir-only.ts
+var AGENT_DIR_ENV_NAMES = ["OMO_CODING_AGENT_DIR", "SENPI_CODING_AGENT_DIR", "PI_CODING_AGENT_DIR"];
+var AGENT_DIR_ONLY_ENV_NAMES = [
+  "OMO_CONTEXT_FILES_AGENT_DIR_ONLY",
+  "SENPI_CONTEXT_FILES_AGENT_DIR_ONLY",
+  "PI_CONTEXT_FILES_AGENT_DIR_ONLY"
+];
+function envFlag(value) {
+  switch (value?.trim().toLowerCase()) {
+    case "1":
+    case "true":
+    case "yes":
+    case "on":
+      return true;
+    case "0":
+    case "false":
+    case "no":
+    case "off":
+      return false;
+    default:
+      return;
+  }
+}
+function explicitAgentDir(env = process.env) {
+  for (const name of AGENT_DIR_ENV_NAMES) {
+    const configured = env[name]?.trim();
+    if (configured)
+      return resolve3(configured);
+  }
+  return;
+}
+function resolveAgentDirOnly(options) {
+  const env = options.env ?? process.env;
+  for (const name of AGENT_DIR_ONLY_ENV_NAMES) {
+    const flag = envFlag(env[name]);
+    if (flag !== undefined)
+      return flag;
+  }
+  const agentDir = options.agentDir ?? explicitAgentDir(env);
+  if (agentDir === undefined)
+    return false;
+  const fileSystem = options.fileSystem ?? DEFAULT_READ_FILE_SYSTEM;
+  const file = [join8(agentDir, "settings.jsonc"), join8(agentDir, "settings.json")].find((path) => fileSystem.existsSync(path));
+  if (file === undefined)
+    return false;
+  let raw;
+  try {
+    raw = fileSystem.readFileSync(file, "utf-8");
+  } catch {
+    return false;
+  }
+  const parsed = parseJsoncSafe(raw).data;
+  if (typeof parsed !== "object" || parsed === null)
+    return false;
+  const contextFiles = Reflect.get(parsed, "contextFiles");
+  return typeof contextFiles === "object" && contextFiles !== null && Reflect.get(contextFiles, "agentDirOnly") === true;
+}
+
+// ../../omo-config-core/src/loader/disabled-skills.ts
+function toRecord(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return;
+  return value;
+}
+function namesAt(record, key) {
+  const value = record?.[key];
+  if (!Array.isArray(value))
+    return [];
+  return value.filter((entry) => typeof entry === "string" && entry.trim() !== "");
+}
+function harnessBlockKeys(harness) {
+  const canonical = canonicalHarnessName(harness);
+  const legacy = Object.entries(OMO_CONFIG_LEGACY_HARNESS_ALIASES).filter(([, target]) => target === canonical).map(([name]) => harnessBlockKey(name));
+  return [harnessBlockKey(canonical), ...legacy];
+}
+function scopesOf(config, harness) {
+  if (harness === undefined)
+    return [config];
+  return [config, ...harnessBlockKeys(harness).map((key) => toRecord(config[key]))];
+}
+function collectExcludedModels(options) {
+  return collectUnionedList("exclude_models", options);
+}
+function collectUnionedList(key, options) {
+  const names = new Set;
+  for (const layer of options.layers) {
+    const config = toRecord(layer.config);
+    if (config === undefined)
+      continue;
+    const profile = options.profile === undefined ? undefined : toRecord(toRecord(config["profiles"])?.[options.profile]);
+    const scopes = [
+      ...scopesOf(config, options.harness),
+      ...profile === undefined ? [] : scopesOf(profile, options.harness)
+    ];
+    for (const scope of scopes) {
+      for (const name of namesAt(scope, key))
+        names.add(name.trim());
+    }
+  }
+  return [...names];
+}
+
 // ../../omo-config-core/src/loader/layer-validation.ts
 import { createHash as createHash3 } from "node:crypto";
 
@@ -9174,7 +9310,7 @@ function validateConfigLayer(path, data) {
 
 // ../../omo-config-core/src/loader/paths.ts
 import { userInfo } from "node:os";
-import { dirname as dirname5, join as join8, posix, resolve as resolve3 } from "node:path";
+import { dirname as dirname5, join as join9, posix, resolve as resolve4 } from "node:path";
 
 // ../../omo-config-core/src/internal/posix-path.ts
 function toPosixPath(path) {
@@ -9186,20 +9322,23 @@ var MAX_PROJECT_CONFIG_DIRECTORY_DEPTH = 256;
 var ACCOUNT_HOME_DIR = userInfo().homedir;
 function resolveHomeDir(env = process.env) {
   const homeDir = env.HOME ?? env.USERPROFILE ?? process.cwd();
-  return homeDir.startsWith("/") ? posix.resolve(homeDir) : toPosixPath(resolve3(homeDir));
+  return homeDir.startsWith("/") ? posix.resolve(homeDir) : toPosixPath(resolve4(homeDir));
 }
 function resolveUserOmoConfigDirectory(env = process.env) {
+  const agentDir = explicitAgentDir(env);
+  if (agentDir !== undefined && resolveAgentDirOnly({ env, agentDir }))
+    return agentDir;
   const override = env.OMO_CONFIG_DIR?.trim();
   if (override)
-    return override.startsWith("/") ? posix.resolve(override) : toPosixPath(resolve3(override));
-  return join8(resolveHomeDir(env), ".omo");
+    return override.startsWith("/") ? posix.resolve(override) : toPosixPath(resolve4(override));
+  return join9(resolveHomeDir(env), ".omo");
 }
 function detectUserOmoJsonPath(env, fileSystem) {
   const configDir = resolveUserOmoConfigDirectory(env);
-  const jsoncPath = join8(configDir, "omo.jsonc");
+  const jsoncPath = join9(configDir, "omo.jsonc");
   if (fileSystem.existsSync(jsoncPath))
     return jsoncPath;
-  const jsonPath = join8(configDir, "omo.json");
+  const jsonPath = join9(configDir, "omo.json");
   return fileSystem.existsSync(jsonPath) ? jsonPath : jsoncPath;
 }
 function isSymlinkedProjectPath(path, fileSystem) {
@@ -9217,13 +9356,13 @@ function isLoadableProjectConfigFile(path, fileSystem) {
   return fileSystem.existsSync(path) && !isSymlinkedProjectPath(path, fileSystem);
 }
 function detectOmoJsonPath(dir, fileSystem) {
-  const omoDir = join8(dir, ".omo");
+  const omoDir = join9(dir, ".omo");
   if (isSymlinkedProjectPath(omoDir, fileSystem))
     return null;
-  const jsoncPath = join8(omoDir, "omo.jsonc");
+  const jsoncPath = join9(omoDir, "omo.jsonc");
   if (isLoadableProjectConfigFile(jsoncPath, fileSystem))
     return jsoncPath;
-  const jsonPath = join8(omoDir, "omo.json");
+  const jsonPath = join9(omoDir, "omo.json");
   return isLoadableProjectConfigFile(jsonPath, fileSystem) ? jsonPath : null;
 }
 function realpathOrSelf(path, fileSystem) {
@@ -9236,8 +9375,8 @@ function realpathOrSelf(path, fileSystem) {
   }
 }
 function findProjectConfigPathsFarthestFirst(cwd, homeDir, fileSystem, accountHomeDir = homeDir) {
-  const startDir = resolve3(cwd);
-  const boundaryDirs = [...new Set([resolve3(homeDir), resolve3(accountHomeDir)])];
+  const startDir = resolve4(cwd);
+  const boundaryDirs = [...new Set([resolve4(homeDir), resolve4(accountHomeDir)])];
   const realBoundaryDirs = new Set(boundaryDirs.map((path) => realpathOrSelf(path, fileSystem)));
   const nearestFirst = [];
   let currentDir = startDir;
@@ -9332,7 +9471,7 @@ function resolveOmoConfigView(options) {
 }
 
 // ../../omo-config-core/src/loader/loader.ts
-function parseJsoncSafe(content) {
+function parseJsoncSafe2(content) {
   const errors = [];
   const data = parse4(content.charCodeAt(0) === 65279 ? content.slice(1) : content, errors, {
     allowTrailingComma: true,
@@ -9377,7 +9516,7 @@ function readConfigSource(path, scope, fileSystem) {
       source: { exists: true, loaded: false, path, scope }
     };
   }
-  const parsed = parseJsoncSafe(content);
+  const parsed = parseJsoncSafe2(content);
   if (parsed.errors.length > 0) {
     return {
       diagnostics: [
@@ -9574,16 +9713,16 @@ function recordAt(value, key) {
 }
 
 // ../src/install/link-cached-plugin-agents.ts
-import { copyFile, lstat as lstat6, mkdir as mkdir4, readdir as readdir2, readFile as readFile8, rm as rm8, writeFile as writeFile6 } from "node:fs/promises";
-import { basename as basename4, join as join14 } from "node:path";
+import { copyFile, lstat as lstat6, mkdir as mkdir4, readdir as readdir2, readFile as readFile9, rm as rm8, writeFile as writeFile6 } from "node:fs/promises";
+import { basename as basename4, join as join16 } from "node:path";
 
 // ../src/install/agent-model-overrides.ts
-import { readFile as readFile5, rm as rm5, writeFile as writeFile4 } from "node:fs/promises";
-import { join as join10 } from "node:path";
+import { readFile as readFile6, rm as rm5, writeFile as writeFile4 } from "node:fs/promises";
+import { join as join12 } from "node:path";
 
 // ../src/install/preserved-agent-settings.ts
-import { lstat as lstat2, readFile as readFile4, readdir, writeFile as writeFile3 } from "node:fs/promises";
-import { join as join9 } from "node:path";
+import { lstat as lstat2, readFile as readFile5, readdir, writeFile as writeFile3 } from "node:fs/promises";
+import { join as join11 } from "node:path";
 
 // ../src/install/toml-section-editor.ts
 function findTomlSection(config, header) {
@@ -10129,24 +10268,99 @@ function stripTomlLineComment(line) {
   return line;
 }
 
-// ../../model-core/src/latest-models.ts
-var LATEST_MODEL_BY_FAMILY = {
-  claudeOpus: "claude-opus-5-5",
-  claudeSonnet: "claude-sonnet-5-5",
-  claudeHaiku: "claude-haiku-5-5",
-  claudeFable: "claude-fable-5-2",
-  gptAstra: "gpt-6-astra",
-  gptSol: "gpt-6.1-sol",
-  gptSolFast: "gpt-6.1-sol-fast",
-  gptLunaFast: "gpt-6-luna-fast",
-  glm: "glm-5.3",
-  glmFlash: "glm-5.3-flash",
-  kimi: "kimi-k3.1-pro",
-  kimiK3: "kimi-k3",
-  geminiPro: "gemini-4-argon"
+// ../src/install/codex-model-catalog.ts
+import { readFile as readFile4 } from "node:fs/promises";
+import { join as join10 } from "node:path";
+var CODEX_ASTRA_MODEL = "gpt-6.2-astra";
+var FALLBACK_CODEX_MODEL_CATALOG = {
+  current: {
+    model: CODEX_ASTRA_MODEL,
+    modelContextWindow: 600000,
+    modelReasoningEffort: "high",
+    planModeReasoningEffort: "xhigh"
+  },
+  managedProfiles: [
+    {
+      model: "gpt-5.5",
+      modelContextWindow: 400000,
+      modelReasoningEffort: "high",
+      planModeReasoningEffort: "xhigh"
+    },
+    {
+      model: "gpt-5.5",
+      modelContextWindow: 1e6,
+      modelReasoningEffort: "high",
+      planModeReasoningEffort: "xhigh"
+    },
+    { model: "gpt-5.5", modelContextWindow: 272000 },
+    {
+      model: "gpt-5.6-sol",
+      modelContextWindow: 650000,
+      modelReasoningEffort: "high",
+      planModeReasoningEffort: "xhigh"
+    },
+    {
+      model: "gpt-6-astra",
+      modelContextWindow: 600000,
+      modelReasoningEffort: "high",
+      planModeReasoningEffort: "xhigh"
+    }
+  ]
 };
+async function readCodexModelCatalog(codexPackageRoot) {
+  const catalogPath = join10(codexPackageRoot, "plugin", "model-catalog.json");
+  try {
+    const parsed = JSON.parse(await readFile4(catalogPath, "utf8"));
+    return parseCodexModelCatalog(parsed) ?? FALLBACK_CODEX_MODEL_CATALOG;
+  } catch (error) {
+    if (error instanceof Error)
+      return FALLBACK_CODEX_MODEL_CATALOG;
+    throw error;
+  }
+}
+function parseCodexModelCatalog(value) {
+  if (!isPlainRecord(value))
+    return null;
+  const current = value["current"];
+  const managedProfiles = value["managedProfiles"];
+  if (!isPlainRecord(current) || !Array.isArray(managedProfiles))
+    return null;
+  const model = current["model"];
+  const modelContextWindow = current["model_context_window"];
+  const modelReasoningEffort = current["model_reasoning_effort"];
+  const planModeReasoningEffort = current["plan_mode_reasoning_effort"];
+  if (typeof model !== "string" || typeof modelContextWindow !== "number" || typeof modelReasoningEffort !== "string" || typeof planModeReasoningEffort !== "string") {
+    return null;
+  }
+  const parsedManagedProfiles = [];
+  for (const profile of managedProfiles) {
+    if (!isPlainRecord(profile))
+      return null;
+    const match = profile["match"];
+    if (!isPlainRecord(match))
+      return null;
+    parsedManagedProfiles.push(parseProfileMatch(match));
+  }
+  return {
+    current: { model, modelContextWindow, modelReasoningEffort, planModeReasoningEffort },
+    managedProfiles: parsedManagedProfiles
+  };
+}
+function parseProfileMatch(match) {
+  const profile = {};
+  if (typeof match["model"] === "string")
+    profile.model = match["model"];
+  if (typeof match["model_context_window"] === "number")
+    profile.modelContextWindow = match["model_context_window"];
+  if (typeof match["model_reasoning_effort"] === "string")
+    profile.modelReasoningEffort = match["model_reasoning_effort"];
+  if (typeof match["plan_mode_reasoning_effort"] === "string")
+    profile.planModeReasoningEffort = match["plan_mode_reasoning_effort"];
+  return profile;
+}
 
 // ../src/install/managed-agent-reasoning-defaults.ts
+var PREVIOUS_CODEX_ASTRA_MODEL = "gpt-6-astra";
 var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
   [
     "explorer",
@@ -10161,7 +10375,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
       },
       {
         previous: { model: "gpt-5.6-luna", effort: "low" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "low" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "low" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "low" },
+        current: { model: "gpt-6-luna", effort: "low" }
       }
     ]
   ],
@@ -10178,7 +10396,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
       },
       {
         previous: { model: "gpt-5.6-luna", effort: "low" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "low" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "low" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "low" },
+        current: { model: "gpt-6-luna", effort: "low" }
       }
     ]
   ],
@@ -10187,7 +10409,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
     [
       {
         previous: { model: "gpt-5.6-sol", effort: "high" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "high" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" },
+        current: { model: CODEX_ASTRA_MODEL, effort: "high" }
       }
     ]
   ],
@@ -10196,7 +10422,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
     [
       {
         previous: { model: "gpt-5.6-luna", effort: "high" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "high" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" },
+        current: { model: CODEX_ASTRA_MODEL, effort: "high" }
       }
     ]
   ],
@@ -10213,7 +10443,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
       },
       {
         previous: { model: "gpt-5.6-terra", effort: "high" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "high" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" },
+        current: { model: CODEX_ASTRA_MODEL, effort: "high" }
       }
     ]
   ],
@@ -10230,7 +10464,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
       },
       {
         previous: { model: "gpt-5.6-sol", effort: "high" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "high" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" },
+        current: { model: CODEX_ASTRA_MODEL, effort: "high" }
       }
     ]
   ],
@@ -10247,7 +10485,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
       },
       {
         previous: { model: "gpt-5.6-terra", effort: "high" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "high" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" },
+        current: { model: CODEX_ASTRA_MODEL, effort: "high" }
       }
     ]
   ],
@@ -10260,7 +10502,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
       },
       {
         previous: { model: "gpt-5.6-sol", effort: "medium" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "medium" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "medium" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "medium" },
+        current: { model: CODEX_ASTRA_MODEL, effort: "medium" }
       }
     ]
   ],
@@ -10273,7 +10519,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
       },
       {
         previous: { model: "gpt-5.6-terra", effort: "medium" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "medium" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "medium" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "medium" },
+        current: { model: CODEX_ASTRA_MODEL, effort: "medium" }
       }
     ]
   ],
@@ -10286,7 +10536,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
       },
       {
         previous: { model: "gpt-5.6-terra", effort: "high" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "high" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" },
+        current: { model: CODEX_ASTRA_MODEL, effort: "high" }
       }
     ]
   ],
@@ -10299,7 +10553,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
       },
       {
         previous: { model: "gpt-5.6-luna", effort: "high" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "high" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "high" },
+        current: { model: CODEX_ASTRA_MODEL, effort: "high" }
       }
     ]
   ],
@@ -10316,7 +10574,11 @@ var MANAGED_REASONING_DEFAULT_UPGRADES = new Map([
       },
       {
         previous: { model: "gpt-5.6-sol", effort: "low" },
-        current: { model: LATEST_MODEL_BY_FAMILY.gptAstra, effort: "low" }
+        current: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "low" }
+      },
+      {
+        previous: { model: PREVIOUS_CODEX_ASTRA_MODEL, effort: "low" },
+        current: { model: CODEX_ASTRA_MODEL, effort: "low" }
       }
     ]
   ]
@@ -10337,7 +10599,7 @@ function resolveManagedAgentReasoning(input) {
 
 // ../src/install/preserved-agent-settings.ts
 async function capturePreservedAgentReasoning(input) {
-  const agentsDir = join9(input.codexHome, "agents");
+  const agentsDir = join11(input.codexHome, "agents");
   if (!await exists(agentsDir))
     return new Map;
   const preserved = new Map;
@@ -10345,7 +10607,7 @@ async function capturePreservedAgentReasoning(input) {
   for (const entry of agentEntries) {
     if (!entry.name.endsWith(".toml"))
       continue;
-    const content = await readTextIfExists(join9(agentsDir, entry.name));
+    const content = await readTextIfExists(join11(agentsDir, entry.name));
     if (content === null)
       continue;
     const effort = extractReasoningEffort(content);
@@ -10359,7 +10621,7 @@ async function capturePreservedAgentReasoning(input) {
   return preserved;
 }
 async function capturePreservedAgentServiceTier(input) {
-  const agentsDir = join9(input.codexHome, "agents");
+  const agentsDir = join11(input.codexHome, "agents");
   if (!await exists(agentsDir))
     return new Map;
   const preserved = new Map;
@@ -10367,7 +10629,7 @@ async function capturePreservedAgentServiceTier(input) {
   for (const entry of agentEntries) {
     if (!entry.name.endsWith(".toml"))
       continue;
-    const content = await readTextIfExists(join9(agentsDir, entry.name));
+    const content = await readTextIfExists(join11(agentsDir, entry.name));
     if (content === null)
       continue;
     preserved.set(agentNameFromToml(entry.name), extractServiceTier(content));
@@ -10377,7 +10639,7 @@ async function capturePreservedAgentServiceTier(input) {
 async function restorePreservedReasoning(input) {
   if (input.value === undefined)
     return;
-  const content = await readFile4(input.target, "utf8");
+  const content = await readFile5(input.target, "utf8");
   const bundledEffort = extractReasoningEffort(content);
   const effort = resolveManagedAgentReasoning({
     agentName: input.agentName,
@@ -10397,7 +10659,7 @@ async function restorePreservedReasoning(input) {
 async function restorePreservedServiceTier(input) {
   if (!input.preserved)
     return;
-  const content = await readFile4(input.linkPath, "utf8");
+  const content = await readFile5(input.linkPath, "utf8");
   if (extractServiceTier(content) === input.value)
     return;
   const replacement = replaceTopLevelStringSetting(content, "service_tier", input.value, { insertIfMissing: true });
@@ -10408,7 +10670,7 @@ async function restorePreservedServiceTier(input) {
 async function restorePreservedModel(input) {
   if (input.value === null)
     return;
-  const content = await readFile4(input.linkPath, "utf8");
+  const content = await readFile5(input.linkPath, "utf8");
   if (extractModel(content) === input.value)
     return;
   const replacement = replaceTopLevelStringSetting(content, "model", input.value, { insertIfMissing: true });
@@ -10418,7 +10680,7 @@ async function restorePreservedModel(input) {
 }
 async function readTextIfExists(path) {
   try {
-    return await readFile4(path, "utf8");
+    return await readFile5(path, "utf8");
   } catch (error) {
     if (nodeErrorCode(error) === "ENOENT")
       return null;
@@ -10546,7 +10808,7 @@ async function writeAgentModelReceipts(codexHome, receipts) {
 async function applyAgentOverride(input) {
   if (input.override === undefined)
     return;
-  let content = await readFile5(input.linkPath, "utf8");
+  let content = await readFile6(input.linkPath, "utf8");
   if (input.override.model !== undefined) {
     content = replaceTopLevelStringSetting(content, "model", input.override.model, { insertIfMissing: true }).content;
   }
@@ -10558,7 +10820,7 @@ async function applyAgentOverride(input) {
   await writeFile4(input.linkPath, content);
 }
 function receiptPath(codexHome) {
-  return join10(codexHome, "agents", RECEIPT_FILE);
+  return join12(codexHome, "agents", RECEIPT_FILE);
 }
 function parseJson(content) {
   try {
@@ -10590,8 +10852,8 @@ function handEditedAgentModel(installedModel, receipt) {
 }
 
 // ../src/install/retired-managed-agent-purge.ts
-import { lstat as lstat3, readFile as readFile6, rm as rm6 } from "node:fs/promises";
-import { join as join11 } from "node:path";
+import { lstat as lstat3, readFile as readFile7, rm as rm6 } from "node:fs/promises";
+import { join as join13 } from "node:path";
 var RETIRED_MANAGED_AGENT_FILES = [
   {
     fileName: "codex-ultrawork-reviewer.toml",
@@ -10603,11 +10865,11 @@ var RETIRED_MANAGED_AGENT_FILES = [
   }
 ];
 async function purgeRetiredManagedAgentFiles(input) {
-  const agentsDir = join11(input.codexHome, "agents");
+  const agentsDir = join13(input.codexHome, "agents");
   if (!await exists2(agentsDir))
     return;
   for (const retiredAgent of RETIRED_MANAGED_AGENT_FILES) {
-    const agentPath = join11(agentsDir, retiredAgent.fileName);
+    const agentPath = join13(agentsDir, retiredAgent.fileName);
     if (!await exists2(agentPath))
       continue;
     const agentStat = await lstat3(agentPath);
@@ -10624,7 +10886,7 @@ function hasRequiredMarkers(content, markers) {
 }
 async function readTextIfExists2(path) {
   try {
-    return await readFile6(path, "utf8");
+    return await readFile7(path, "utf8");
   } catch (error) {
     if (nodeErrorCode2(error) === "ENOENT")
       return null;
@@ -10649,17 +10911,17 @@ function nodeErrorCode2(error) {
 
 // ../src/install/default-agent-role.ts
 import { createHash as createHash4 } from "node:crypto";
-import { lstat as lstat5, readFile as readFile7, rm as rm7 } from "node:fs/promises";
-import { join as join13 } from "node:path";
+import { lstat as lstat5, readFile as readFile8, rm as rm7 } from "node:fs/promises";
+import { join as join15 } from "node:path";
 
 // ../src/install/codex-config-atomic-write.ts
 import { lstat as lstat4, readlink, realpath, rename as rename3, unlink, writeFile as writeFile5 } from "node:fs/promises";
-import { basename as basename3, dirname as dirname6, isAbsolute as isAbsolute2, join as join12, resolve as resolve4 } from "node:path";
+import { basename as basename3, dirname as dirname6, isAbsolute as isAbsolute2, join as join14, resolve as resolve5 } from "node:path";
 var RENAME_RETRY_DELAYS_MS = [10, 25, 50];
 var RETRIABLE_RENAME_CODES = new Set(["EPERM", "EBUSY"]);
 async function writeFileAtomic(targetPath, data) {
   const writeTarget = await resolveSymlinkTarget(targetPath);
-  const temporaryPath = join12(dirname6(writeTarget), `.tmp-${basename3(writeTarget)}-${process.pid}-${Date.now()}`);
+  const temporaryPath = join14(dirname6(writeTarget), `.tmp-${basename3(writeTarget)}-${process.pid}-${Date.now()}`);
   await writeFile5(temporaryPath, data);
   try {
     await renameWithRetry(temporaryPath, writeTarget);
@@ -10688,7 +10950,7 @@ async function resolveSymlinkTarget(targetPath) {
     if (!(error instanceof Error))
       throw error;
     const linkValue = await readlink(targetPath);
-    return isAbsolute2(linkValue) ? linkValue : resolve4(dirname6(targetPath), linkValue);
+    return isAbsolute2(linkValue) ? linkValue : resolve5(dirname6(targetPath), linkValue);
   }
 }
 async function renameWithRetry(fromPath, toPath) {
@@ -10765,9 +11027,9 @@ function tomlKeySegment(value) {
 // ../src/install/default-agent-role.ts
 var REGISTRATION = { name: "default", configFile: "./agents/default.toml" };
 async function installDefaultAgentRole(input) {
-  const target = join13(input.codexHome, "agents", "default.toml");
-  const receipt = join13(input.codexHome, "agents", ".lazycodex-default.sha256");
-  const configPath = join13(input.codexHome, "config.toml");
+  const target = join15(input.codexHome, "agents", "default.toml");
+  const receipt = join15(input.codexHome, "agents", ".lazycodex-default.sha256");
+  const configPath = join15(input.codexHome, "config.toml");
   const config = await readIfPresent(configPath);
   const entry = await lstat5(target).catch((error) => {
     if (error instanceof Error && "code" in error && error.code === "ENOENT")
@@ -10798,7 +11060,7 @@ async function installDefaultAgentRole(input) {
   if (foreign || existing !== null && !owned) {
     throw new Error("Preserved user-owned agents.default / agents/default.toml. Move it aside to install the LazyCodex fallback, or set [codex].agents.default.disable = true in omo.jsonc. Explicit LazyCodex roles remain required.");
   }
-  const worker = await readFile7(input.worker.path, "utf8");
+  const worker = await readFile8(input.worker.path, "utf8");
   const content = worker.replace(/^name\s*=\s*["']lazycodex-worker-medium["']\s*$/m, 'name = "default"');
   if (content === worker)
     throw new Error("Cannot derive default: medium worker has no matching internal name");
@@ -10808,7 +11070,7 @@ async function installDefaultAgentRole(input) {
 }
 async function readIfPresent(path) {
   try {
-    return await readFile7(path, "utf8");
+    return await readFile8(path, "utf8");
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT")
       return null;
@@ -10828,7 +11090,7 @@ async function linkCachedPluginAgents(input) {
     await writeManifest(input.pluginRoot, []);
     return [];
   }
-  const agentsDir = join14(input.codexHome, "agents");
+  const agentsDir = join16(input.codexHome, "agents");
   await mkdir4(agentsDir, { recursive: true });
   const previousReceipts = await readAgentModelReceipts(input.codexHome);
   const receipts = new Map;
@@ -10836,7 +11098,7 @@ async function linkCachedPluginAgents(input) {
   for (const agentPath of bundledAgents) {
     const agentFileName = basename4(agentPath);
     const agentName = agentNameFromToml2(agentFileName);
-    const linkPath = join14(agentsDir, agentFileName);
+    const linkPath = join16(agentsDir, agentFileName);
     receipts.set(agentName, await syncAgentFile({
       ...input,
       agentName,
@@ -10882,14 +11144,14 @@ async function syncAgentFile(input) {
     value: input.preservedServiceTier?.get(input.agentName) ?? null
   });
   await applyAgentOverride({ linkPath: input.linkPath, override });
-  const model = override?.model ?? extractModel(await readFile8(input.agentPath, "utf8"));
+  const model = override?.model ?? extractModel(await readFile9(input.agentPath, "utf8"));
   return {
     ...model === null ? {} : { model },
     ...override?.reasoningEffort === undefined ? {} : { reasoningEffort: override.reasoningEffort }
   };
 }
 async function discoverBundledAgents(pluginRoot) {
-  const componentsRoot = join14(pluginRoot, "components");
+  const componentsRoot = join16(pluginRoot, "components");
   if (!await exists3(componentsRoot))
     return [];
   const componentEntries = await readdir2(componentsRoot, { withFileTypes: true });
@@ -10897,14 +11159,14 @@ async function discoverBundledAgents(pluginRoot) {
   for (const entry of componentEntries) {
     if (!entry.isDirectory())
       continue;
-    const agentsRoot = join14(componentsRoot, entry.name, "agents");
+    const agentsRoot = join16(componentsRoot, entry.name, "agents");
     if (!await exists3(agentsRoot))
       continue;
     const agentEntries = await readdir2(agentsRoot, { withFileTypes: true });
     for (const file of agentEntries) {
       if (!file.isFile() || !file.name.endsWith(".toml"))
         continue;
-      agents.push(join14(agentsRoot, file.name));
+      agents.push(join16(agentsRoot, file.name));
     }
   }
   agents.sort();
@@ -10924,7 +11186,7 @@ async function prepareReplacement(linkPath) {
   await rm8(linkPath, { force: true });
 }
 async function writeManifest(pluginRoot, agentPaths) {
-  const manifestPath = join14(pluginRoot, MANIFEST_FILE);
+  const manifestPath = join16(pluginRoot, MANIFEST_FILE);
   const payload = { agents: [...agentPaths].sort() };
   await writeFile6(manifestPath, `${JSON.stringify(payload, null, "\t")}
 `);
@@ -10949,11 +11211,15 @@ function nodeErrorCode3(error) {
 }
 
 // ../src/install/codex-cache-bins.ts
-import { chmod as chmod2, lstat as lstat9, mkdir as mkdir5, readFile as readFile11, readdir as readdir4, readlink as readlink4, rm as rm11, stat as stat4, symlink, writeFile as writeFile7 } from "node:fs/promises";
-import { basename as basename5, isAbsolute as isAbsolute4, join as join18, relative as relative2, resolve as resolve6, sep } from "node:path";
+import { chmod as chmod2, lstat as lstat9, mkdir as mkdir5, readFile as readFile12, readdir as readdir4, readlink as readlink4, rm as rm11, stat as stat4, symlink, writeFile as writeFile7 } from "node:fs/promises";
+import { basename as basename5, isAbsolute as isAbsolute4, join as join21, relative as relative2, resolve as resolve8, sep } from "node:path";
 
 // ../src/install/codex-cache-command-shim.ts
 var COMMAND_SHIM_MARKER = ":: generated by oh-my-openagent Codex installer";
+function hasCommandShimHeader(content) {
+  return content.split(`
+`, 2)[1]?.trimEnd() === COMMAND_SHIM_MARKER;
+}
 function windowsNodeDiscoveryLines() {
   return [
     "setlocal EnableExtensions EnableDelayedExpansion",
@@ -10993,15 +11259,15 @@ function windowsCommandShim(targetPath) {
 }
 
 // ../src/install/codex-cache-dangling-bins.ts
-import { lstat as lstat7, readFile as readFile9, readdir as readdir3, readlink as readlink2, rm as rm9, stat as stat3 } from "node:fs/promises";
-import { dirname as dirname7, isAbsolute as isAbsolute3, join as join15, resolve as resolve5 } from "node:path";
+import { lstat as lstat7, readFile as readFile10, readdir as readdir3, readlink as readlink2, rm as rm9, stat as stat3 } from "node:fs/promises";
+import { dirname as dirname7, isAbsolute as isAbsolute3, join as join17, resolve as resolve6 } from "node:path";
 async function removeDanglingManagedComponentBins(binDir, platform, managedBinNames) {
   const entries = await readdir3(binDir, { withFileTypes: true });
   for (const entry of entries) {
     const binName = managedBinNameForEntry(entry.name, platform);
     if (binName === null || !managedBinNames.has(binName))
       continue;
-    const linkPath = join15(binDir, entry.name);
+    const linkPath = join17(binDir, entry.name);
     if (platform === "win32") {
       await removeDanglingGeneratedCommandShim(linkPath);
       continue;
@@ -11020,7 +11286,7 @@ async function removeDanglingManagedSymlink(linkPath) {
     if (!linkStat.isSymbolicLink())
       return;
     const linkTarget = await readlink2(linkPath);
-    const target = isAbsolute3(linkTarget) ? linkTarget : resolve5(dirname7(linkPath), linkTarget);
+    const target = isAbsolute3(linkTarget) ? linkTarget : resolve6(dirname7(linkPath), linkTarget);
     if (!await isFileSystemEntry(target) && isManagedComponentBinTarget(target))
       await rm9(linkPath, { force: true });
   } catch (error) {
@@ -11034,7 +11300,7 @@ async function removeDanglingGeneratedCommandShim(linkPath) {
     const linkStat = await lstat7(linkPath);
     if (!linkStat.isFile())
       return;
-    const content = await readFile9(linkPath, "utf8");
+    const content = await readFile10(linkPath, "utf8");
     if (!content.includes(COMMAND_SHIM_MARKER))
       return;
     const target = extractCommandShimTarget(content);
@@ -11082,8 +11348,51 @@ function hasOmoCodexPluginPrefix(parts, endExclusive) {
 }
 
 // ../src/install/codex-cache-legacy-bins.ts
-import { lstat as lstat8, readFile as readFile10, readlink as readlink3, rm as rm10 } from "node:fs/promises";
-import { join as join16 } from "node:path";
+import { lstat as lstat8, readlink as readlink3, rm as rm10 } from "node:fs/promises";
+import { join as join19 } from "node:path";
+
+// ../src/install/codex-generated-file.ts
+import { open as open3, readFile as readFile11 } from "node:fs/promises";
+import { join as join18, resolve as resolve7 } from "node:path";
+var HEADER_BYTES = 4096;
+var EXECUTABLE_MAGIC = [
+  [127, 69, 76, 70],
+  [254, 237, 250, 206],
+  [254, 237, 250, 207],
+  [206, 250, 237, 254],
+  [207, 250, 237, 254],
+  [202, 254, 186, 190],
+  [190, 186, 254, 202],
+  [77, 90]
+];
+function isExecutableImage(head) {
+  return EXECUTABLE_MAGIC.some((magic) => magic.every((byte, index) => head[index] === byte));
+}
+async function readGeneratedFileHead(path, homeDir = userHomeDir()) {
+  if (await isNativeInstallTarget(path, homeDir))
+    return;
+  const handle = await open3(path, "r");
+  try {
+    const head = new Uint8Array(HEADER_BYTES);
+    const { bytesRead } = await handle.read(head, 0, HEADER_BYTES, 0);
+    const bytes = head.subarray(0, bytesRead);
+    return isExecutableImage(bytes) ? undefined : Buffer.from(bytes).toString("utf8");
+  } finally {
+    await handle.close();
+  }
+}
+async function isNativeInstallTarget(path, homeDir) {
+  let record;
+  try {
+    record = JSON.parse(await readFile11(join18(homeDir, ".omo", "install.json"), "utf8"));
+  } catch {
+    return false;
+  }
+  const binPath = typeof record === "object" && record !== null ? Reflect.get(record, "binPath") : undefined;
+  return typeof binPath === "string" && binPath !== "" && resolve7(binPath) === resolve7(path);
+}
+
+// ../src/install/codex-cache-legacy-bins.ts
 var LEGACY_CODEX_COMPONENT_BINS = [
   { name: "omo", component: "ulw-loop" },
   { name: "codex-comment-checker", component: "comment-checker" },
@@ -11096,7 +11405,7 @@ var LEGACY_CODEX_COMPONENT_BINS = [
 var LEGACY_CODEX_COMPONENT_BIN_NAMES = LEGACY_CODEX_COMPONENT_BINS.map((entry) => entry.name);
 async function removeLegacyCodexComponentBins(binDir, platform) {
   for (const entry of LEGACY_CODEX_COMPONENT_BINS) {
-    const linkPath = join16(binDir, platform === "win32" ? `${entry.name}.cmd` : entry.name);
+    const linkPath = join19(binDir, platform === "win32" ? `${entry.name}.cmd` : entry.name);
     await removeLegacyCodexComponentBin(linkPath, entry.component, platform);
   }
 }
@@ -11113,8 +11422,8 @@ async function removeLegacyCodexComponentBin(linkPath, component, platform) {
     }
     if (!stat.isFile())
       return;
-    const content = await readFile10(linkPath, "utf8");
-    if (content.includes(COMMAND_SHIM_MARKER))
+    const head = await readGeneratedFileHead(linkPath);
+    if (head !== undefined && hasCommandShimHeader(head))
       await rm10(linkPath, { force: true });
   } catch (error) {
     if (isNodeErrorWithCode2(error) && error.code === "ENOENT")
@@ -11147,10 +11456,15 @@ function isNodeErrorWithCode2(error) {
 }
 
 // ../src/install/codex-cache-runtime-wrapper.ts
-import { join as join17 } from "node:path";
+import { join as join20 } from "node:path";
 var RUNTIME_WRAPPER_MARKER = "OMO_GENERATED_RUNTIME_WRAPPER";
+function hasRuntimeWrapperHeader(content) {
+  const markerLine = content.split(`
+`, 2)[1]?.trimEnd();
+  return markerLine === `# ${RUNTIME_WRAPPER_MARKER}` || markerLine === `rem ${RUNTIME_WRAPPER_MARKER}`;
+}
 function posixRuntimeWrapper(binName, cliPath, codexHome, binDir, nodeCliPath) {
-  const ulwLoopBin = toPosixPath2(join17(binDir, "omo-ulw-loop"));
+  const ulwLoopBin = toPosixPath2(join20(binDir, "omo-ulw-loop"));
   const nodeCli = escapePosixDoubleQuoted(toPosixPath2(nodeCliPath));
   const escapedCliPath = escapePosixDoubleQuoted(toPosixPath2(cliPath));
   const escapedCodexHome = escapePosixDoubleQuoted(toPosixPath2(codexHome));
@@ -11197,7 +11511,7 @@ function posixRuntimeWrapper(binName, cliPath, codexHome, binDir, nodeCliPath) {
 `);
 }
 function windowsRuntimeWrapper(binName, cliPath, codexHome, binDir, nodeCliPath) {
-  const ulwLoopBin = join17(binDir, "omo-ulw-loop.cmd");
+  const ulwLoopBin = join20(binDir, "omo-ulw-loop.cmd");
   return [
     "@echo off",
     `rem ${RUNTIME_WRAPPER_MARKER}`,
@@ -11263,23 +11577,23 @@ async function linkCachedPluginBins(input) {
   return linked;
 }
 async function linkRootRuntimeBin(input) {
-  const cliPath = join18(input.repoRoot, "dist", "cli", "index.js");
+  const cliPath = join21(input.repoRoot, "dist", "cli", "index.js");
   const platform = input.platform ?? process.platform;
-  const legacyPath = join18(input.binDir, platform === "win32" ? "omo.cmd" : "omo");
+  const legacyPath = join21(input.binDir, platform === "win32" ? "omo.cmd" : "omo");
   if (!await isFile2(cliPath)) {
     await removeGeneratedRuntimeWrapper(legacyPath);
     return null;
   }
   const binName = "omo-agent-toolkit";
-  const nodeCliPath = join18(input.repoRoot, "dist", "cli-node", "index.js");
+  const nodeCliPath = join21(input.repoRoot, "dist", "cli-node", "index.js");
   await mkdir5(input.binDir, { recursive: true });
   if (platform === "win32") {
-    const linkPath = join18(input.binDir, `${binName}.cmd`);
+    const linkPath = join21(input.binDir, `${binName}.cmd`);
     await replaceRuntimeWrapper(linkPath, windowsRuntimeWrapper(binName, cliPath, input.codexHome, input.binDir, nodeCliPath));
     await removeGeneratedRuntimeWrapper(legacyPath);
     return { name: binName, path: linkPath, target: cliPath };
   }
-  const linkPath = join18(input.binDir, binName);
+  const linkPath = join21(input.binDir, binName);
   await replaceRuntimeWrapper(linkPath, posixRuntimeWrapper(binName, cliPath, input.codexHome, input.binDir, nodeCliPath));
   await chmod2(linkPath, 493);
   await removeGeneratedRuntimeWrapper(legacyPath);
@@ -11287,11 +11601,11 @@ async function linkRootRuntimeBin(input) {
 }
 async function linkCachedPluginBin(binDir, link, platform) {
   if (platform === "win32") {
-    const linkPath = join18(binDir, `${link.name}.cmd`);
+    const linkPath = join21(binDir, `${link.name}.cmd`);
     await replaceCommandShim(linkPath, link.target);
     return linkPath;
   }
-  const linkPath = join18(binDir, link.name);
+  const linkPath = join21(binDir, link.name);
   await replaceSymlink(linkPath, link.target);
   return linkPath;
 }
@@ -11312,21 +11626,21 @@ async function discoverPackageBins(root) {
 async function collectPackageBins(directory, root, links) {
   const entries = await readdir4(directory, { withFileTypes: true });
   if (entries.some((entry) => entry.isFile() && entry.name === "package.json")) {
-    await appendPackageBinLinks(join18(directory, "package.json"), directory, root, links);
+    await appendPackageBinLinks(join21(directory, "package.json"), directory, root, links);
   }
   for (const entry of entries) {
     if (!entry.isDirectory())
       continue;
     if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "dist")
       continue;
-    const childPath = join18(directory, entry.name);
+    const childPath = join21(directory, entry.name);
     if (!childPath.startsWith(root))
       continue;
     await collectPackageBins(childPath, root, links);
   }
 }
 async function appendPackageBinLinks(packageJsonPath, packageRoot, root, links) {
-  const packageJson = JSON.parse(await readFile11(packageJsonPath, "utf8"));
+  const packageJson = JSON.parse(await readFile12(packageJsonPath, "utf8"));
   if (!isPlainRecord(packageJson))
     return;
   const packageName = packageJson.name;
@@ -11361,8 +11675,8 @@ function isReservedNestedBinName(name, packageRoot, root) {
 function resolvePackageBinTarget(packageRoot, target) {
   if (target.includes("\x00"))
     throw new Error("Package bin target must stay inside package root");
-  const root = resolve6(packageRoot);
-  const resolvedTarget = resolve6(root, target);
+  const root = resolve8(packageRoot);
+  const resolvedTarget = resolve8(root, target);
   const relativeTarget = relative2(root, resolvedTarget);
   if (relativeTarget === "" || relativeTarget !== ".." && !relativeTarget.startsWith(`..${sep}`) && !isAbsolute4(relativeTarget)) {
     return resolvedTarget;
@@ -11391,8 +11705,8 @@ async function removeGeneratedRuntimeWrapper(path) {
     const entry = await lstat9(path);
     if (!entry.isFile() && !entry.isSymbolicLink())
       return;
-    const content = await readGeneratedWrapperContent(path);
-    if (content.includes(RUNTIME_WRAPPER_MARKER))
+    const head = await readGeneratedWrapperHead(path);
+    if (head !== undefined && hasRuntimeWrapperHeader(head))
       await rm11(path, { force: true });
   } catch (error) {
     if (isNodeErrorWithCode(error) && error.code === "ENOENT")
@@ -11400,12 +11714,12 @@ async function removeGeneratedRuntimeWrapper(path) {
     throw error;
   }
 }
-async function readGeneratedWrapperContent(path) {
+async function readGeneratedWrapperHead(path) {
   try {
-    return await readFile11(path, "utf8");
+    return await readGeneratedFileHead(path);
   } catch (error) {
     if (isNodeErrorWithCode(error) && (error.code === "ENOENT" || error.code === "EISDIR"))
-      return "";
+      return;
     throw error;
   }
 }
@@ -11416,8 +11730,8 @@ async function existingNonRuntimeWrapper(path) {
       return false;
     if (!stat.isFile())
       return true;
-    const content = await readFile11(path, "utf8");
-    return !content.includes(RUNTIME_WRAPPER_MARKER);
+    const head = await readGeneratedFileHead(path);
+    return head === undefined || !hasRuntimeWrapperHeader(head);
   } catch (error) {
     if (isNodeErrorWithCode(error) && error.code === "ENOENT")
       return false;
@@ -11429,8 +11743,8 @@ async function existingNonShim(path) {
     const stat = await lstat9(path);
     if (!stat.isFile())
       return true;
-    const content = await readFile11(path, "utf8");
-    if (content.includes(COMMAND_SHIM_MARKER))
+    const head = await readGeneratedFileHead(path);
+    if (head !== undefined && hasCommandShimHeader(head))
       return false;
     throw new Error(`${path} already exists and is not a generated command shim`);
   } catch (error) {
@@ -11901,90 +12215,6 @@ function isRootSetting(line, key) {
   return match?.[1] === key;
 }
 
-// ../src/install/codex-model-catalog.ts
-import { readFile as readFile12 } from "node:fs/promises";
-import { join as join19 } from "node:path";
-var FALLBACK_CODEX_MODEL_CATALOG = {
-  current: {
-    model: LATEST_MODEL_BY_FAMILY.gptAstra,
-    modelContextWindow: 600000,
-    modelReasoningEffort: "high",
-    planModeReasoningEffort: "xhigh"
-  },
-  managedProfiles: [
-    {
-      model: "gpt-5.5",
-      modelContextWindow: 400000,
-      modelReasoningEffort: "high",
-      planModeReasoningEffort: "xhigh"
-    },
-    {
-      model: "gpt-5.5",
-      modelContextWindow: 1e6,
-      modelReasoningEffort: "high",
-      planModeReasoningEffort: "xhigh"
-    },
-    { model: "gpt-5.5", modelContextWindow: 272000 },
-    {
-      model: "gpt-5.6-sol",
-      modelContextWindow: 650000,
-      modelReasoningEffort: "high",
-      planModeReasoningEffort: "xhigh"
-    }
-  ]
-};
-async function readCodexModelCatalog(codexPackageRoot) {
-  const catalogPath = join19(codexPackageRoot, "plugin", "model-catalog.json");
-  try {
-    const parsed = JSON.parse(await readFile12(catalogPath, "utf8"));
-    return parseCodexModelCatalog(parsed) ?? FALLBACK_CODEX_MODEL_CATALOG;
-  } catch (error) {
-    if (error instanceof Error)
-      return FALLBACK_CODEX_MODEL_CATALOG;
-    throw error;
-  }
-}
-function parseCodexModelCatalog(value) {
-  if (!isPlainRecord(value))
-    return null;
-  const current = value["current"];
-  const managedProfiles = value["managedProfiles"];
-  if (!isPlainRecord(current) || !Array.isArray(managedProfiles))
-    return null;
-  const model = current["model"];
-  const modelContextWindow = current["model_context_window"];
-  const modelReasoningEffort = current["model_reasoning_effort"];
-  const planModeReasoningEffort = current["plan_mode_reasoning_effort"];
-  if (typeof model !== "string" || typeof modelContextWindow !== "number" || typeof modelReasoningEffort !== "string" || typeof planModeReasoningEffort !== "string") {
-    return null;
-  }
-  const parsedManagedProfiles = [];
-  for (const profile of managedProfiles) {
-    if (!isPlainRecord(profile))
-      return null;
-    const match = profile["match"];
-    if (!isPlainRecord(match))
-      return null;
-    parsedManagedProfiles.push(parseProfileMatch(match));
-  }
-  return {
-    current: { model, modelContextWindow, modelReasoningEffort, planModeReasoningEffort },
-    managedProfiles: parsedManagedProfiles
-  };
-}
-function parseProfileMatch(match) {
-  const profile = {};
-  if (typeof match["model"] === "string")
-    profile.model = match["model"];
-  if (typeof match["model_context_window"] === "number")
-    profile.modelContextWindow = match["model_context_window"];
-  if (typeof match["model_reasoning_effort"] === "string")
-    profile.modelReasoningEffort = match["model_reasoning_effort"];
-  if (typeof match["plan_mode_reasoning_effort"] === "string")
-    profile.planModeReasoningEffort = match["plan_mode_reasoning_effort"];
-  return profile;
-}
-
 // ../src/install/codex-multi-agent-mode-config.ts
 var CODEX_MULTI_AGENT_MODE_KEY = "multi_agent_mode";
 function removeUnsupportedCodexMultiAgentModeConfig(config) {
@@ -12018,7 +12248,7 @@ function isRootSetting2(line, key) {
 
 // ../src/install/codex-multi-agent-v2-config.ts
 import { readFileSync as readFileSync2 } from "node:fs";
-import { dirname as dirname8, isAbsolute as isAbsolute5, join as join20 } from "node:path";
+import { dirname as dirname8, isAbsolute as isAbsolute5, join as join22 } from "node:path";
 var CODEX_AGENTS_HEADER = "agents";
 var CODEX_MULTI_AGENT_V2_HEADER = "features.multi_agent_v2";
 function ensureCodexMultiAgentV2Config(config, options = {}) {
@@ -12046,8 +12276,8 @@ function resolveCodexMultiAgentVersion(config, configPath) {
 }
 function resolveCatalogPath(configuredPath, configPath) {
   if (configuredPath === null)
-    return join20(dirname8(configPath), "models_cache.json");
-  return isAbsolute5(configuredPath) ? configuredPath : join20(dirname8(configPath), configuredPath);
+    return join22(dirname8(configPath), "models_cache.json");
+  return isAbsolute5(configuredPath) ? configuredPath : join22(dirname8(configPath), configuredPath);
 }
 function readCatalogMultiAgentVersion(model, cachePath) {
   let raw;
@@ -12209,10 +12439,10 @@ function isMissingFileError(error) {
 
 // ../src/install/codex-git-bash-mcp-env.ts
 import { readFile as readFile14, writeFile as writeFile8 } from "node:fs/promises";
-import { join as join21 } from "node:path";
+import { join as join23 } from "node:path";
 var GIT_BASH_ENV_KEY = "OMO_CODEX_GIT_BASH_PATH";
 async function stampGitBashMcpEnv(input) {
-  const manifestPath = join21(input.pluginRoot, ".mcp.json");
+  const manifestPath = join23(input.pluginRoot, ".mcp.json");
   if (!await fileExistsStrict(manifestPath))
     return false;
   const parsed = JSON.parse(await readFile14(manifestPath, "utf8"));
@@ -12241,7 +12471,7 @@ async function stampGitBashMcpEnv(input) {
 // ../src/install/codex-hook-trust.ts
 import { createHash as createHash5 } from "node:crypto";
 import { readFile as readFile15 } from "node:fs/promises";
-import { join as join22 } from "node:path";
+import { join as join24 } from "node:path";
 var EVENT_LABELS = new Map([
   ["PreToolUse", "pre_tool_use"],
   ["PermissionRequest", "permission_request"],
@@ -12255,7 +12485,7 @@ var EVENT_LABELS = new Map([
   ["Stop", "stop"]
 ]);
 async function trustedHookStatesForPlugin(input) {
-  const manifestPath = join22(input.pluginRoot, ".codex-plugin", "plugin.json");
+  const manifestPath = join24(input.pluginRoot, ".codex-plugin", "plugin.json");
   if (!await exists4(manifestPath))
     return [];
   const manifest = JSON.parse(await readFile15(manifestPath, "utf8"));
@@ -12263,7 +12493,7 @@ async function trustedHookStatesForPlugin(input) {
     return [];
   const states = [];
   for (const hookPath of hookManifestPaths(manifest.hooks)) {
-    const hooksPath = join22(input.pluginRoot, hookPath);
+    const hooksPath = join24(input.pluginRoot, hookPath);
     if (!await exists4(hooksPath))
       continue;
     const parsed = JSON.parse(await readFile15(hooksPath, "utf8"));
@@ -12359,18 +12589,17 @@ async function exists4(path) {
 }
 
 // ../src/install/codex-installer-bin-dir.ts
-import { homedir as homedir4 } from "node:os";
-import { join as join23, resolve as resolve7 } from "node:path";
+import { join as join25, resolve as resolve9 } from "node:path";
 function resolveCodexInstallerBinDir(input) {
   const explicitBinDir = input.binDir ?? input.env?.CODEX_LOCAL_BIN_DIR;
   if (explicitBinDir !== undefined && explicitBinDir.trim().length > 0)
-    return resolve7(explicitBinDir.trim());
-  const homeDir = input.homeDir ?? homedir4();
-  const defaultCodexHome = resolve7(homeDir, ".codex");
-  const resolvedCodexHome = resolve7(input.codexHome);
+    return resolve9(explicitBinDir.trim());
+  const homeDir = input.homeDir ?? userHomeDir();
+  const defaultCodexHome = resolve9(homeDir, ".codex");
+  const resolvedCodexHome = resolve9(input.codexHome);
   if (resolvedCodexHome !== defaultCodexHome)
-    return join23(resolvedCodexHome, "bin");
-  return resolve7(homeDir, ".local", "bin");
+    return join25(resolvedCodexHome, "bin");
+  return resolve9(homeDir, ".local", "bin");
 }
 
 // ../../utils/src/runtime/git-bash.ts
@@ -12525,9 +12754,9 @@ async function resolveGitBashStep(options, degraded) {
   return false;
 }
 async function linkBundledAgentsStep(options) {
-  const agentsTarget = join24(options.codexHome, "agents");
+  const agentsTarget = join26(options.codexHome, "agents");
   try {
-    const stageRoot = join24(options.pluginData, "bootstrap", "agents-stage");
+    const stageRoot = join26(options.pluginData, "bootstrap", "agents-stage");
     await stageBundledAgents(options.pluginRoot, stageRoot);
     const preservedReasoning = await capturePreservedAgentReasoning({ codexHome: options.codexHome });
     const preservedServiceTier = await capturePreservedAgentServiceTier({ codexHome: options.codexHome });
@@ -12563,21 +12792,21 @@ async function linkBundledAgentsStep(options) {
 async function stageBundledAgents(pluginRoot, stageRoot) {
   await rm12(stageRoot, { force: true, recursive: true });
   await mkdir7(stageRoot, { recursive: true });
-  const componentsRoot = join24(pluginRoot, "components");
+  const componentsRoot = join26(pluginRoot, "components");
   for (const componentName of await directoryNames(componentsRoot)) {
-    const agentsDir = join24(componentsRoot, componentName, "agents");
+    const agentsDir = join26(componentsRoot, componentName, "agents");
     const agentFiles = (await fileNames(agentsDir)).filter((name) => name.endsWith(".toml"));
     if (agentFiles.length === 0)
       continue;
-    const stagedAgentsDir = join24(stageRoot, "components", componentName, "agents");
+    const stagedAgentsDir = join26(stageRoot, "components", componentName, "agents");
     await mkdir7(stagedAgentsDir, { recursive: true });
     for (const agentFile of agentFiles) {
-      await copyFile2(join24(agentsDir, agentFile), join24(stagedAgentsDir, agentFile));
+      await copyFile2(join26(agentsDir, agentFile), join26(stagedAgentsDir, agentFile));
     }
   }
 }
 async function updateConfigStep(options, inputs, degraded) {
-  const configPath = join24(options.codexHome, "config.toml");
+  const configPath = join26(options.codexHome, "config.toml");
   try {
     await assertWritableConfigIfPresent(configPath);
     const existingConfig = await readConfigIfPresent(configPath);
@@ -12644,7 +12873,7 @@ async function linkComponentBinsStep(options, degraded) {
   await linkRuntimeWrapperStep(options, binDir, degraded);
 }
 async function linkRuntimeWrapperStep(options, binDir, degraded) {
-  const cliPath = join24(options.pluginRoot, "dist", "cli", "index.js");
+  const cliPath = join26(options.pluginRoot, "dist", "cli", "index.js");
   try {
     const linked = await linkRootRuntimeBin({
       binDir,
@@ -12677,7 +12906,7 @@ async function stampGitBashEnvStep(options, degraded) {
     degraded.push({
       component: "git-bash-env",
       hint: BOOTSTRAP_DOCTOR_HINT,
-      reason: `failed to stamp ${join24(options.pluginRoot, ".mcp.json")}: ${errorMessage(error)}`
+      reason: `failed to stamp ${join26(options.pluginRoot, ".mcp.json")}: ${errorMessage(error)}`
     });
   }
 }
@@ -12745,11 +12974,11 @@ function resolvePluginDataRoot(env) {
   const fromEnv = env["PLUGIN_DATA"]?.trim();
   if (fromEnv !== undefined && fromEnv.length > 0)
     return fromEnv;
-  return join25(homedir5(), ".local", "share", "lazycodex");
+  return join27(userHomeDir(), ".local", "share", "lazycodex");
 }
 async function readPluginVersion(pluginRoot) {
   try {
-    const parsed = JSON.parse(await readFile17(join25(pluginRoot, ".codex-plugin", "plugin.json"), "utf8"));
+    const parsed = JSON.parse(await readFile17(join27(pluginRoot, ".codex-plugin", "plugin.json"), "utf8"));
     if (typeof parsed !== "object" || parsed === null)
       return;
     const version = parsed["version"];
@@ -12831,7 +13060,7 @@ async function runBootstrapWorker(options = {}) {
       degraded.push({
         component: "bootstrap",
         hint: BOOTSTRAP_DOCTOR_HINT,
-        reason: `plugin version unresolved from ${join25(pluginRoot, ".codex-plugin", "plugin.json")}`
+        reason: `plugin version unresolved from ${join27(pluginRoot, ".codex-plugin", "plugin.json")}`
       });
     }
     for (const step of steps) {
@@ -12870,11 +13099,11 @@ function resolvePluginRoot(env) {
   const fromEnv = env["PLUGIN_ROOT"]?.trim();
   if (fromEnv !== undefined && fromEnv.length > 0)
     return fromEnv;
-  return resolve8(dirname10(fileURLToPath2(import.meta.url)), "..", "..", "..");
+  return resolve10(dirname10(fileURLToPath2(import.meta.url)), "..", "..", "..");
 }
 async function appendBootstrapLog(pluginData, now, event, details) {
   try {
-    const logPath = join25(pluginData, "bootstrap", "bootstrap.log");
+    const logPath = join27(pluginData, "bootstrap", "bootstrap.log");
     await mkdir8(dirname10(logPath), { recursive: true });
     await appendFile2(logPath, `${JSON.stringify({ timestamp: new Date(now).toISOString(), event, ...details })}
 `);

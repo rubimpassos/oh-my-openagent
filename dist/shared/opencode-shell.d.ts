@@ -16,7 +16,6 @@ export interface OpenCodeShellHost {
     readonly env: NodeJS.ProcessEnv;
     readonly isFile: (file: string) => boolean;
 }
-export declare function openCodeShellName(file: string, host?: OpenCodeShellHost): string;
 export declare function resolveOpenCodeShell(configShell: string | undefined, host?: OpenCodeShellHost): string;
 export declare function shellTypeForOpenCodeShell(shellPath: string, host?: OpenCodeShellHost): ShellType;
 export interface OpenCodeShellTypeResolver {

@@ -21,4 +21,3 @@ export declare function resolveSessionNextPartInfo(eventType: string, properties
 export declare function isMessagePartForSession(partInfo: MessagePartInfo | undefined, sessionID: string): boolean;
 export declare function hasOutputSignalFromPart(partInfo: MessagePartInfo | undefined, sessionID?: string): boolean;
 export declare function isInternalInitiatorTextPart(partInfo: MessagePartInfo | undefined, sessionID?: string): boolean;
-export declare function hasParentWakeOutputSignalFromPart(partInfo: MessagePartInfo | undefined, sessionID?: string): boolean;

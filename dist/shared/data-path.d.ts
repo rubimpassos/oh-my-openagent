@@ -13,12 +13,6 @@ export declare function getDataDir(): string;
  */
 export declare function getOpenCodeStorageDir(): string;
 /**
- * Returns the user-level cache directory.
- * Matches OpenCode's behavior via xdg-basedir:
- * - All platforms: XDG_CACHE_HOME or ~/.cache
- */
-export declare function getCacheDir(): string;
-/**
  * Returns the oh-my-opencode cache directory.
  * All platforms: ~/.cache/oh-my-opencode
  */

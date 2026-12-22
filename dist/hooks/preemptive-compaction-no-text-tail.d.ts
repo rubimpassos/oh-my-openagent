@@ -1,4 +1,3 @@
-export declare function isStepOnlyNoTextParts(parts: unknown): boolean;
 export declare function resolveNoTextTailFromSession(args: {
     client: {
         session: {

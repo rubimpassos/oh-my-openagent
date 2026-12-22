@@ -1,5 +1,5 @@
 import { z } from "zod";
-export declare const PermissionValueSchema: z.ZodEnum<{
+declare const PermissionValueSchema: z.ZodEnum<{
     allow: "allow";
     ask: "ask";
     deny: "deny";
@@ -46,3 +46,4 @@ export declare const AgentPermissionSchema: z.ZodObject<{
     deny: "deny";
 }>>>>;
 export type AgentPermission = z.infer<typeof AgentPermissionSchema>;
+export {};

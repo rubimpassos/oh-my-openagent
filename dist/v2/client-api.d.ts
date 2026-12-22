@@ -20,6 +20,7 @@ export type ClientApi = {
     readonly dispose: () => Promise<void>;
     readonly surface: () => "terminal" | "chat";
     readonly invalidate: () => Promise<void>;
+    readonly allowCompactionContinuation: (sessionID: string) => Promise<boolean>;
 };
 export declare function startClientApi(input: ClientApiOptions): Promise<ClientApi>;
 export {};

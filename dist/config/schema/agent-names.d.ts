@@ -16,6 +16,7 @@ export declare const BuiltinSkillNameSchema: z.ZodEnum<{
     debugging: "debugging";
     "dev-browser": "dev-browser";
     frontend: "frontend";
+    git: "git";
     "git-master": "git-master";
     hyperplan: "hyperplan";
     "init-deep": "init-deep";
@@ -43,7 +44,7 @@ export declare const OverridableAgentNameSchema: z.ZodEnum<{
     sisyphus: "sisyphus";
     "sisyphus-junior": "sisyphus-junior";
 }>;
-export declare const AgentNameSchema: z.ZodEnum<{
+declare const AgentNameSchema: z.ZodEnum<{
     atlas: "atlas";
     explore: "explore";
     hephaestus: "hephaestus";
@@ -58,3 +59,4 @@ export declare const AgentNameSchema: z.ZodEnum<{
 }>;
 export type AgentName = z.infer<typeof AgentNameSchema>;
 export type BuiltinSkillName = z.infer<typeof BuiltinSkillNameSchema>;
+export {};

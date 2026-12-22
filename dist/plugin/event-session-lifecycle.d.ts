@@ -2,7 +2,6 @@ import type { OhMyOpenCodeConfig } from "../config";
 import type { Managers } from "../create-managers";
 import type { FirstMessageVariantGate, PluginEventContext } from "./event-types";
 export declare const TMUX_ACTIVITY_EVENT_TYPES: ReadonlySet<string>;
-export declare function isCompactionAgent(agent: string): boolean;
 export declare function shouldDispatchOpenClawSessionEvent(sessionID: string): boolean;
 export declare function dispatchOpenClawSessionEvent(args: {
     pluginConfig: OhMyOpenCodeConfig;

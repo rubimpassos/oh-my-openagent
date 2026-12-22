@@ -482,6 +482,18 @@ export declare const continuationRpc: (id: string) => {
                 synchronized: z.ZodLiteral<true>;
             }, z.core.$strip>;
         };
+        readonly beforeCompactionContinuation: {
+            readonly input: z.ZodObject<{
+                attachment: z.ZodObject<{
+                    instanceID: z.ZodString;
+                    generation: z.ZodString;
+                }, z.core.$strict>;
+                sessionID: z.ZodString;
+            }, z.core.$strict>;
+            readonly output: z.ZodObject<{
+                continue: z.ZodBoolean;
+            }, z.core.$strip>;
+        };
     };
     readonly events: {};
 };

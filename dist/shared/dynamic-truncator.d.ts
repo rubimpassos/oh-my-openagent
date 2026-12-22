@@ -1,9 +1,9 @@
 import type { PluginInput } from "@opencode-ai/plugin";
 import type { ContextLimitModelCacheState } from "./context-limit-resolver";
-import { getContextWindowUsage, invalidateContextWindowUsageCache, _setContextWindowUsageFetchTimeoutMsForTesting, DEFAULT_CONTEXT_WINDOW_USAGE_FETCH_TIMEOUT_MS } from "./context-window-usage";
+import { getContextWindowUsage, invalidateContextWindowUsageCache, _setContextWindowUsageFetchTimeoutMsForTesting } from "./context-window-usage";
 import type { TruncationOptions, TruncationResult } from "./dynamic-truncator-types";
 import { truncateToTokenLimit } from "./token-limit-truncator";
-export { DEFAULT_CONTEXT_WINDOW_USAGE_FETCH_TIMEOUT_MS, getContextWindowUsage, invalidateContextWindowUsageCache, _setContextWindowUsageFetchTimeoutMsForTesting, };
+export { getContextWindowUsage, invalidateContextWindowUsageCache, _setContextWindowUsageFetchTimeoutMsForTesting };
 export { truncateToTokenLimit };
 export type { TruncationOptions, TruncationResult };
 export declare function dynamicTruncate(ctx: PluginInput, sessionID: string, output: string, options?: TruncationOptions, modelCacheState?: ContextLimitModelCacheState): Promise<TruncationResult>;

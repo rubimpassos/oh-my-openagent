@@ -39,27 +39,10 @@ export declare function clearSessionFallbackChain(controller: Pick<ModelFallback
  */
 export declare function setPendingModelFallback(controller: Pick<ModelFallbackStateController, "setPendingModelFallback">, sessionID: string, agentName: string, currentProviderID: string, currentModelID: string): boolean;
 /**
- * Gets the next fallback model for a session.
- * Increments attemptCount each time called.
- */
-export declare function getNextFallback(controller: Pick<ModelFallbackStateController, "getNextFallback">, sessionID: string): {
-    providerID: string;
-    modelID: string;
-    variant?: string;
-} | null;
-/**
  * Clears the pending fallback for a session.
  * Called after fallback is successfully applied.
  */
 export declare function clearPendingModelFallback(controller: Pick<ModelFallbackStateController, "clearPendingModelFallback">, sessionID: string): void;
-/**
- * Checks if there's a pending fallback for a session.
- */
-export declare function hasPendingModelFallback(controller: Pick<ModelFallbackStateController, "hasPendingModelFallback">, sessionID: string): boolean;
-/**
- * Gets the current fallback state for a session (for debugging).
- */
-export declare function getFallbackState(controller: Pick<ModelFallbackStateController, "getFallbackState">, sessionID: string): ModelFallbackState | undefined;
 /**
  * Creates a chat.message hook that applies model fallbacks when pending.
  */

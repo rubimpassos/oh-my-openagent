@@ -5,6 +5,7 @@ import type { TeamRunCreateError } from "./create";
 type SpawnedMemberResource = {
     taskId?: string;
     worktreePath?: string;
+    worktreeCreated?: string;
 };
 export declare function cleanupTeamRunResources(args: {
     teamRunId: string;

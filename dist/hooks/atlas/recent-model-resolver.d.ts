@@ -13,5 +13,4 @@ type RecentPromptContextDeps = {
     findNearestMessageWithFieldsFromSDK: typeof findNearestMessageWithFieldsFromSDK;
 };
 export declare function resolveRecentPromptContextForSession(ctx: PluginInput, sessionID: string, deps?: RecentPromptContextDeps): Promise<PromptContext>;
-export declare function resolveRecentModelForSession(ctx: PluginInput, sessionID: string): Promise<ModelInfo | undefined>;
 export {};

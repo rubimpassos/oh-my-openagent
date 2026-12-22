@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { OpenClawConfig as CoreOpenClawConfig, OpenClawGateway as CoreOpenClawGateway, OpenClawHook as CoreOpenClawHook, OpenClawReplyListenerConfig as CoreOpenClawReplyListenerConfig } from "@oh-my-opencode/openclaw-core";
-export declare const OpenClawGatewaySchema: z.ZodObject<{
+declare const OpenClawGatewaySchema: z.ZodObject<{
     type: z.ZodDefault<z.ZodEnum<{
         command: "command";
         http: "http";
@@ -11,12 +11,12 @@ export declare const OpenClawGatewaySchema: z.ZodObject<{
     command: z.ZodOptional<z.ZodString>;
     timeout: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strip>;
-export declare const OpenClawHookSchema: z.ZodObject<{
+declare const OpenClawHookSchema: z.ZodObject<{
     enabled: z.ZodDefault<z.ZodBoolean>;
     gateway: z.ZodString;
     instruction: z.ZodString;
 }, z.core.$strip>;
-export declare const OpenClawReplyListenerConfigSchema: z.ZodObject<{
+declare const OpenClawReplyListenerConfigSchema: z.ZodObject<{
     discordBotToken: z.ZodOptional<z.ZodString>;
     discordChannelId: z.ZodOptional<z.ZodString>;
     discordMention: z.ZodOptional<z.ZodString>;
@@ -63,3 +63,4 @@ export type OpenClawConfig = z.infer<typeof OpenClawConfigSchema> & CoreOpenClaw
 export type OpenClawGateway = z.infer<typeof OpenClawGatewaySchema> & CoreOpenClawGateway;
 export type OpenClawHook = z.infer<typeof OpenClawHookSchema> & CoreOpenClawHook;
 export type OpenClawReplyListenerConfig = z.infer<typeof OpenClawReplyListenerConfigSchema> & CoreOpenClawReplyListenerConfig;
+export {};

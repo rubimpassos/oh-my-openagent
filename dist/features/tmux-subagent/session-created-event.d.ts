@@ -8,7 +8,3 @@ export interface SessionCreatedEvent {
         };
     };
 }
-export declare function coerceSessionCreatedEvent(input: {
-    type: string;
-    properties?: unknown;
-}): SessionCreatedEvent;

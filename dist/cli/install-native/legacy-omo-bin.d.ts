@@ -1,5 +1,3 @@
-export declare const NATIVE_OMO_PACKAGE = "omo-ai";
-export declare const LEGACY_OMO_BIN_PACKAGES: readonly string[];
 export type OmoBinKind = "native" | "legacy" | "foreign";
 export interface OmoBinEnvironment {
     readonly pathDirectories: readonly string[];

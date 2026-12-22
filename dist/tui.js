@@ -95,6 +95,9 @@ var init_deep_merge = __esm(() => {
   DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 });
 
+// packages/utils/src/escape-for-display.ts
+var init_escape_for_display = () => {};
+
 // packages/utils/src/config-merge.ts
 function mergeUniqueStrings(base, override) {
   return [...new Set([...base ?? [], ...override ?? []])];
@@ -2180,12 +2183,20 @@ var init_jsonc_parser = __esm(() => {
   pluginConfigFileDetectionCache = new Map;
 });
 
+// packages/utils/src/home-directory.ts
+import { homedir } from "os";
+function userHomeDir(env = process.env, platform = process.platform) {
+  const fromEnv = platform === "win32" ? env["USERPROFILE"] : env["HOME"];
+  return fromEnv ? fromEnv : homedir();
+}
+var init_home_directory = () => {};
+
 // packages/utils/src/xdg-data-dir.ts
 import { accessSync, constants, mkdirSync } from "fs";
 import os from "os";
 import path from "path";
 function resolveXdgDataDir(appName, options = {}) {
-  const osProvider = options.osProvider ?? os;
+  const osProvider = options.osProvider ?? { homedir: () => userHomeDir(), tmpdir: os.tmpdir };
   const env = options.env ?? process.env;
   const preferredDir = env.XDG_DATA_HOME ?? path.join(osProvider.homedir(), ".local", "share");
   return resolveWritableDirectory(preferredDir, `${appName}-data`, osProvider);
@@ -2203,7 +2214,9 @@ function resolveWritableDirectory(preferredDir, fallbackSuffix, osProvider) {
     return fallbackDir;
   }
 }
-var init_xdg_data_dir = () => {};
+var init_xdg_data_dir = __esm(() => {
+  init_home_directory();
+});
 
 // packages/utils/src/atomic-write.ts
 var TOLERATED_FSYNC_CODES;
@@ -2428,15 +2441,16 @@ var init_ast_grep = __esm(() => {
 var init_classify_path_environment = () => {};
 
 // packages/utils/src/command-executor/home-directory.ts
-import { homedir } from "os";
 function getHomeDirectory() {
-  return process.env.HOME || process.env.USERPROFILE || homedir();
+  return process.env.HOME || process.env.USERPROFILE || userHomeDir();
 }
-var init_home_directory = () => {};
+var init_home_directory2 = __esm(() => {
+  init_home_directory();
+});
 
 // packages/utils/src/command-executor.ts
 var init_command_executor = __esm(() => {
-  init_home_directory();
+  init_home_directory2();
 });
 
 // packages/utils/src/git-worktree/index.ts
@@ -2538,9 +2552,9 @@ var init_latest_models = __esm(() => {
     claudeSonnet: "claude-sonnet-5-5",
     claudeHaiku: "claude-haiku-5-5",
     claudeFable: "claude-fable-5-2",
-    gptAstra: "gpt-6-astra",
-    gptSol: "gpt-6.1-sol",
-    gptSolFast: "gpt-6.1-sol-fast",
+    gptAstra: "gpt-6.2-astra",
+    gptSol: "gpt-6.2-sol",
+    gptSolFast: "gpt-6.2-sol-fast",
     gptLunaFast: "gpt-6-luna-fast",
     glm: "glm-5.3",
     glmFlash: "glm-5.3-flash",
@@ -3323,6 +3337,7 @@ var init_zip_entry_listing = () => {};
 // packages/utils/src/index.ts
 var init_src = __esm(() => {
   init_deep_merge();
+  init_escape_for_display();
   init_config_section_parser();
   init_env_expansion();
   init_snake_case();
@@ -3532,12 +3547,14 @@ var init_agent_model_requirements = __esm(() => {
     momus: {
       fallbackChain: [
         { providers: ["openai", "chatgpt-subscription"], model: LATEST_MODEL_BY_FAMILY.gptAstra, variant: "xhigh" },
-        { providers: ["github-copilot"], model: LATEST_MODEL_BY_FAMILY.gptAstra, variant: "high" },
+        { providers: ["openai", "chatgpt-subscription"], model: "gpt-6-astra", variant: "xhigh" },
+        { providers: ["github-copilot"], model: "gpt-6-astra", variant: "high" },
         {
           providers: ["openai", "chatgpt-subscription", "opencode"],
           model: LATEST_MODEL_BY_FAMILY.gptAstra,
           variant: "high"
         },
+        { providers: ["openai", "chatgpt-subscription", "opencode"], model: "gpt-6-astra", variant: "high" },
         {
           providers: ["anthropic", "github-copilot", "opencode"],
           model: LATEST_MODEL_BY_FAMILY.claudeOpus,
@@ -3620,35 +3637,26 @@ var init_category_model_requirements = __esm(() => {
       ]
     },
     ultrabrain: {
+      requiresAnyModel: true,
       fallbackChain: [
-        { providers: ["openai", "chatgpt-subscription"], model: LATEST_MODEL_BY_FAMILY.gptAstra, variant: "max" },
-        { providers: ["github-copilot"], model: LATEST_MODEL_BY_FAMILY.gptAstra, variant: "max" },
         {
           providers: ["openai", "chatgpt-subscription", "opencode"],
           model: LATEST_MODEL_BY_FAMILY.gptAstra,
           variant: "max"
-        },
-        { providers: ["openai", "chatgpt-subscription"], model: "gpt-5.6-sol", variant: "max" },
-        { providers: ["github-copilot"], model: "gpt-5.6-sol", variant: "max" },
-        { providers: ["openai", "chatgpt-subscription", "opencode"], model: "gpt-5.6-sol", variant: "max" }
+        }
       ]
     },
     "deep-low": {
+      requiresAnyModel: true,
       fallbackChain: [
-        { providers: ["openai", "chatgpt-subscription"], model: LATEST_MODEL_BY_FAMILY.gptSol, variant: "medium" },
-        { providers: ["openai", "chatgpt-subscription"], model: LATEST_MODEL_BY_FAMILY.gptSolFast, variant: "medium" },
-        {
-          providers: ["openai", "chatgpt-subscription", "github-copilot", "opencode"],
-          model: "gpt-5.6-sol",
-          variant: "medium"
-        },
-        { providers: ["openai", "chatgpt-subscription"], model: "gpt-5.6-sol-fast", variant: "medium" }
+        { providers: ["openai", "chatgpt-subscription"], model: LATEST_MODEL_BY_FAMILY.gptSol, variant: "medium" }
       ]
     },
     "deep-high": {
+      requiresAnyModel: true,
       fallbackChain: [
         {
-          providers: ["openai", "chatgpt-subscription", "github-copilot", "opencode"],
+          providers: ["openai", "chatgpt-subscription", "opencode"],
           model: LATEST_MODEL_BY_FAMILY.gptAstra,
           variant: "high"
         }
@@ -3711,6 +3719,7 @@ var init_category_model_requirements = __esm(() => {
         { providers: ["xai", "github-copilot", "opencode-go"], model: "grok-4.7", variant: "xhigh" },
         { providers: ["zai-coding-plan", "opencode-go"], model: LATEST_MODEL_BY_FAMILY.glm, variant: "high" },
         { providers: ["openai", "chatgpt-subscription"], model: LATEST_MODEL_BY_FAMILY.gptSol, variant: "medium" },
+        { providers: ["openai", "chatgpt-subscription"], model: "gpt-6.1-sol", variant: "medium" },
         {
           providers: ["openai", "chatgpt-subscription", "github-copilot", "opencode"],
           model: "gpt-5.6-sol",
@@ -3908,7 +3917,7 @@ var init_model_capability_aliases = __esm(() => {
       description: "Normalizes OpenCode's OpenAI GPT fast service-tier IDs to canonical snapshot IDs.",
       providerIDs: ["openai"],
       allowedSubproviderHosts: ["vercel"],
-      match: (normalizedModelID) => /^(?:gpt-5\.6-(?:sol|terra|luna)|gpt-6-(?:astra|sol|luna)|gpt-6\.1-sol)-fast$/.test(normalizedModelID),
+      match: (normalizedModelID) => /^(?:gpt-5\.6-(?:sol|terra|luna)|gpt-6-(?:astra|sol|luna)|gpt-6\.1-sol|gpt-6\.2-(?:astra|sol))-fast$/.test(normalizedModelID),
       canonicalize: (normalizedModelID) => normalizedModelID.slice(0, -"-fast".length)
     },
     {
@@ -3986,6 +3995,14 @@ var init_model_capability_heuristics = __esm(() => {
     {
       family: "gpt-6.1-sol",
       pattern: /gpt-6-1-sol/,
+      variants: ["low", "medium", "high", "xhigh", "max"],
+      reasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      reasoningEffortAliases: { none: "low", minimal: "low" },
+      supportsTemperature: false
+    },
+    {
+      family: "gpt-6.2",
+      pattern: /gpt-6-2-(?:astra|sol)/,
       variants: ["low", "medium", "high", "xhigh", "max"],
       reasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
       reasoningEffortAliases: { none: "low", minimal: "low" },
@@ -4134,10 +4151,36 @@ var init_provider_exhaustion_fallback_policy = () => {};
 // packages/model-core/src/runtime-fallback-model.ts
 var init_runtime_fallback_model = () => {};
 
+// packages/model-core/src/model-capabilities/gpt-6-2-entries.ts
+function gpt62Entry(id) {
+  return {
+    id,
+    family: "gpt",
+    reasoning: true,
+    temperature: false,
+    toolCall: true,
+    modalities: {
+      input: ["text", "image"],
+      output: ["text"]
+    },
+    limit: {
+      context: 1050000,
+      input: 922000,
+      output: 128000
+    }
+  };
+}
+var GPT_6_2_MODEL_CAPABILITIES;
+var init_gpt_6_2_entries = __esm(() => {
+  GPT_6_2_MODEL_CAPABILITIES = Object.fromEntries(["gpt-6.2-astra", "gpt-6.2-astra-fast", "gpt-6.2-sol", "gpt-6.2-sol-fast"].map((id) => [id, gpt62Entry(id)]));
+});
+
 // packages/model-core/src/model-capabilities/supplemental-entries.ts
 var SUPPLEMENTAL_MODEL_CAPABILITIES;
 var init_supplemental_entries = __esm(() => {
+  init_gpt_6_2_entries();
   SUPPLEMENTAL_MODEL_CAPABILITIES = {
+    ...GPT_6_2_MODEL_CAPABILITIES,
     "kimi-k3": {
       id: "kimi-k3",
       family: "kimi",
@@ -4645,6 +4688,40 @@ var init_bundled_snapshot = __esm(() => {
   init_supplemental_entries();
 });
 
+// packages/model-core/src/model-capabilities/registry-model-source.ts
+function applyRegistryModelFacts(capabilities, facts) {
+  if (facts === undefined)
+    return capabilities;
+  const { diagnostics } = capabilities;
+  const next = { ...capabilities, diagnostics: { ...diagnostics } };
+  let applied = false;
+  if (facts.contextWindow !== undefined) {
+    next.contextWindow = facts.contextWindow;
+    next.diagnostics.contextWindow = { source: "registry" };
+    applied = true;
+  }
+  if (facts.maxOutputTokens !== undefined) {
+    next.maxOutputTokens = facts.maxOutputTokens;
+    next.diagnostics.maxOutputTokens = { source: "registry" };
+    applied = true;
+  }
+  if (facts.reasoning !== undefined) {
+    next.reasoning = facts.reasoning;
+    next.supportsThinking = facts.reasoning;
+    next.diagnostics.reasoning = { source: "registry" };
+    next.diagnostics.supportsThinking = { source: "registry" };
+    applied = true;
+  }
+  if (facts.thinkingLevels !== undefined) {
+    next.variants = facts.thinkingLevels.length > 0 ? [...facts.thinkingLevels] : undefined;
+    next.diagnostics.variants = { source: "registry" };
+    applied = true;
+  }
+  if (applied)
+    next.diagnostics.resolutionMode = "registry-backed";
+  return next;
+}
+
 // packages/model-core/src/model-capabilities/runtime-model-readers.ts
 function isRecord2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -4885,11 +4962,12 @@ function getModelCapabilities(input) {
   const supportsThinkingSource = override?.supportsThinking !== undefined ? "override" : runtimeThinking !== undefined ? "runtime" : snapshotEntry?.reasoning !== undefined ? snapshotSource : heuristicFamily?.supportsThinking !== undefined ? "heuristic" : "none";
   const supportsTemperatureSource = runtimeTemperature !== undefined ? "runtime" : override?.supportsTemperature !== undefined ? "override" : snapshotEntry?.temperature !== undefined ? snapshotSource : "none";
   const supportsTopPSource = runtimeTopP !== undefined ? "runtime" : override?.supportsTopP !== undefined ? "override" : "none";
+  const contextWindowSource = snapshotEntry?.limit?.context !== undefined ? snapshotSource : "none";
   const maxOutputTokensSource = runtimeMaxOutputTokens !== undefined ? "runtime" : snapshotEntry?.limit?.output !== undefined ? snapshotSource : "none";
   const toolCallSource = runtimeToolCall !== undefined ? "runtime" : snapshotEntry?.toolCall !== undefined ? snapshotSource : "none";
   const modalitiesSource = runtimeModalities !== undefined ? "runtime" : snapshotEntry?.modalities !== undefined ? snapshotSource : "none";
   const resolutionMode = canonicalization.source === "canonical" ? snapshotSource !== "none" ? "snapshot-backed" : familySource === "heuristic" || variantsSource === "heuristic" || reasoningEffortsSource === "heuristic" ? "heuristic-backed" : "unknown" : "alias-backed";
-  return {
+  return applyRegistryModelFacts({
     requestedModelID: canonicalization.requestedModelID,
     canonicalModelID: canonicalization.canonicalModelID,
     family: snapshotEntry?.family ?? heuristicFamily?.family,
@@ -4899,6 +4977,7 @@ function getModelCapabilities(input) {
     supportsThinking: override?.supportsThinking ?? runtimeThinking ?? snapshotEntry?.reasoning ?? heuristicFamily?.supportsThinking,
     supportsTemperature: runtimeTemperature ?? override?.supportsTemperature ?? snapshotEntry?.temperature,
     supportsTopP: runtimeTopP ?? override?.supportsTopP,
+    contextWindow: snapshotEntry?.limit?.context,
     maxOutputTokens: runtimeMaxOutputTokens ?? snapshotEntry?.limit?.output,
     toolCall: runtimeToolCall ?? snapshotEntry?.toolCall,
     modalities: runtimeModalities ?? snapshotEntry?.modalities,
@@ -4916,11 +4995,12 @@ function getModelCapabilities(input) {
       supportsThinking: { source: supportsThinkingSource },
       supportsTemperature: { source: supportsTemperatureSource },
       supportsTopP: { source: supportsTopPSource },
+      contextWindow: { source: contextWindowSource },
       maxOutputTokens: { source: maxOutputTokensSource },
       toolCall: { source: toolCallSource },
       modalities: { source: modalitiesSource }
     }
-  };
+  }, input.registryModel);
 }
 var MODEL_ID_OVERRIDES, GITHUB_COPILOT_GPT_MODEL, GITHUB_COPILOT_GPT_OVERRIDE;
 var init_get_model_capabilities = __esm(() => {
@@ -5145,7 +5225,7 @@ function getOpenCodeStorageDir() {
   return path3.join(getDataDir(), "opencode", "storage");
 }
 function getCacheDir() {
-  const preferredDir = process.env.XDG_CACHE_HOME ?? path3.join(os3.homedir(), ".cache");
+  const preferredDir = process.env.XDG_CACHE_HOME ?? path3.join(userHomeDir(), ".cache");
   return resolveWritableDirectory2(preferredDir, "opencode-cache");
 }
 function getOmoOpenCodeCacheDir() {
@@ -5155,6 +5235,7 @@ function getOpenCodeCacheDir() {
   return path3.join(getCacheDir(), "opencode");
 }
 var init_data_path = __esm(() => {
+  init_home_directory();
   init_src();
   init_plugin_identity();
 });
@@ -5195,6 +5276,14 @@ var init_agent_display_names = __esm(() => {
   };
   REVERSE_DISPLAY_NAMES = Object.fromEntries(Object.entries(AGENT_DISPLAY_NAMES).map(([key, displayName]) => [displayName.toLowerCase(), key]));
 });
+// packages/omo-opencode/src/shared/model-requirements.ts
+var init_model_requirements2 = __esm(() => {
+  init_src2();
+});
+
+// packages/omo-opencode/src/shared/provider-model-id-transform.ts
+var init_provider_model_id_transform = () => {};
+
 // packages/omo-opencode/src/tools/delegate-task/google-categories.ts
 var VISUAL_CATEGORY_PROMPT_APPEND = `<Category_Context>
 You are working on VISUAL/UI tasks.
@@ -5487,24 +5576,20 @@ You are working on tasks that don't fit specific categories but require moderate
 </Category_Context>`, UNSPECIFIED_LOW_CATEGORY_CALLER_GUIDANCE = `<Selection_Gate>Use only when no specialist category fits, effort is moderate, and scope stays within a few files/modules. Prefer any matching specialist category.</Selection_Gate>
 <Caller_Warning>Provide explicit must-do steps, forbidden scope, and concrete success criteria.</Caller_Warning>`, UNSPECIFIED_HIGH_CATEGORY_PROMPT_APPEND = `<Category_Context>
 You are working on tasks that don't fit specific categories but require substantial effort.
-</Category_Context>`, UNSPECIFIED_HIGH_CATEGORY_CALLER_GUIDANCE = `<Selection_Gate>Use only when no specialist category fits and substantial effort spans systems/modules with broad impact. Use unspecified-low for contained moderate work.</Selection_Gate>`, DEEP_LOW_CATEGORY_CALLER_GUIDANCE = `<Selection_Gate>Of the two deep lanes this is the default: the child settles its decisions from what it reads. When unsure, choose deep-low; a misrouted child returns \`ESCALATE: deep-high\` after one cheap attempt, and you re-spawn the same brief as deep-high with its findings.</Selection_Gate>`, DEEP_HIGH_CATEGORY_CALLER_GUIDANCE = `<Selection_Gate>Route here only when you can name the decision evidence cannot settle: a trade-off with no single right answer, a contract change crossing a package or process boundary, a mechanism with no in-repo pattern to copy, or correctness argued from invariants rather than observed in a test. Wide scope with easy decisions is deep-low or unspecified-high; reasoning as the deliverable is ultrabrain.</Selection_Gate>`, DEEP_LOW_GATE_MODELS, DEEP_HIGH_GATE_MODEL, OPENAI_CATEGORIES;
+</Category_Context>`, UNSPECIFIED_HIGH_CATEGORY_CALLER_GUIDANCE = `<Selection_Gate>Use only when no specialist category fits and substantial effort spans systems/modules with broad impact. Use unspecified-low for contained moderate work.</Selection_Gate>`, DEEP_LOW_CATEGORY_CALLER_GUIDANCE = `<Selection_Gate>Of the two deep lanes this is the default: the child settles its decisions from what it reads. When unsure, choose deep-low; a misrouted child returns \`ESCALATE: deep-high\` after one cheap attempt, and you re-spawn the same brief as deep-high with its findings.</Selection_Gate>`, DEEP_HIGH_CATEGORY_CALLER_GUIDANCE = `<Selection_Gate>Route here only when you can name the decision evidence cannot settle: a trade-off with no single right answer, a contract change crossing a package or process boundary, a mechanism with no in-repo pattern to copy, or correctness argued from invariants rather than observed in a test. Wide scope with easy decisions is deep-low or unspecified-high; reasoning as the deliverable is ultrabrain.</Selection_Gate>`, GPT_ASTRA_GATE_MODELS, DEEP_LOW_GATE_MODELS, OPENAI_CATEGORIES;
 var init_openai_categories = __esm(() => {
   init_types();
   init_latest_models();
-  DEEP_LOW_GATE_MODELS = [
-    LATEST_MODEL_BY_FAMILY.gptSol,
-    LATEST_MODEL_BY_FAMILY.gptSolFast,
-    "gpt-5.6-sol-fast",
-    "gpt-5.6-sol"
-  ];
-  DEEP_HIGH_GATE_MODEL = LATEST_MODEL_BY_FAMILY.gptAstra;
+  GPT_ASTRA_GATE_MODELS = [LATEST_MODEL_BY_FAMILY.gptAstra];
+  DEEP_LOW_GATE_MODELS = [LATEST_MODEL_BY_FAMILY.gptSol];
   OPENAI_CATEGORIES = [
     {
       name: "ultrabrain",
       config: { model: `openai/${LATEST_MODEL_BY_FAMILY.gptAstra}`, variant: "max" },
       description: "Use ONLY for genuinely hard, logic-heavy tasks. Give clear goals only, not step-by-step instructions.",
       promptAppend: ULTRABRAIN_CATEGORY_PROMPT_APPEND,
-      resolvePromptAppend: resolveUltrabrainCategoryPromptAppend
+      resolvePromptAppend: resolveUltrabrainCategoryPromptAppend,
+      requiresModel: GPT_ASTRA_GATE_MODELS
     },
     {
       name: "deep-low",
@@ -5522,7 +5607,7 @@ var init_openai_categories = __esm(() => {
       callerGuidance: DEEP_HIGH_CATEGORY_CALLER_GUIDANCE,
       promptAppend: DEEP_HIGH_CATEGORY_PROMPT_APPEND,
       resolvePromptAppend: resolveDeepHighCategoryPromptAppend,
-      requiresModel: DEEP_HIGH_GATE_MODEL
+      requiresModel: GPT_ASTRA_GATE_MODELS
     },
     {
       name: "quick",
@@ -5555,6 +5640,8 @@ function buildCategoryRecord(selector) {
 }
 var BUILTIN_CATEGORIES, DEFAULT_CATEGORIES, CATEGORY_PROMPT_APPENDS, CATEGORY_DESCRIPTIONS, CATEGORY_CALLER_GUIDANCE, CATEGORY_PROMPT_APPEND_RESOLVERS, BUILTIN_CATEGORY_REQUIRES_MODEL;
 var init_builtin_categories = __esm(() => {
+  init_model_requirements2();
+  init_provider_model_id_transform();
   init_google_categories();
   init_kimi_categories();
   init_openai_categories();
@@ -5589,7 +5676,6 @@ var init_migration2 = __esm(() => {
 
 // packages/omo-opencode/src/shared/opencode-config-dir.ts
 import { existsSync as existsSync2, realpathSync } from "fs";
-import { homedir as homedir3 } from "os";
 import { join as join3, posix, resolve, win32 } from "path";
 function isDevBuild(version) {
   if (!version)
@@ -5600,14 +5686,14 @@ function getTauriConfigDir(identifier) {
   const platform = process.platform;
   switch (platform) {
     case "darwin":
-      return join3(homedir3(), "Library", "Application Support", identifier);
+      return join3(userHomeDir(), "Library", "Application Support", identifier);
     case "win32": {
-      const appData = process.env.APPDATA || join3(homedir3(), "AppData", "Roaming");
+      const appData = process.env.APPDATA || join3(userHomeDir(), "AppData", "Roaming");
       return win32.join(appData, identifier);
     }
     case "linux":
     default: {
-      const xdgConfig = process.env.XDG_CONFIG_HOME || join3(homedir3(), ".config");
+      const xdgConfig = process.env.XDG_CONFIG_HOME || join3(userHomeDir(), ".config");
       return join3(xdgConfig, identifier);
     }
   }
@@ -5651,7 +5737,7 @@ function getWslLinuxHomeDir(windowsConfigRoot) {
 function getCliDefaultConfigDir() {
   const envXdgConfig = process.env.XDG_CONFIG_HOME?.trim();
   const shouldIgnoreWindowsXdg = envXdgConfig !== undefined && envXdgConfig.length > 0 && isWslEnvironment() && isWindowsUserConfigRoot(envXdgConfig);
-  const xdgConfig = shouldIgnoreWindowsXdg ? posix.join(getWslLinuxHomeDir(envXdgConfig) ?? "/home", ".config") : envXdgConfig || join3(homedir3(), ".config");
+  const xdgConfig = shouldIgnoreWindowsXdg ? posix.join(getWslLinuxHomeDir(envXdgConfig) ?? "/home", ".config") : envXdgConfig || join3(userHomeDir(), ".config");
   const configDir = isWslEnvironment() ? posix.join(xdgConfig, "opencode") : join3(xdgConfig, "opencode");
   return resolveConfigPath(configDir);
 }
@@ -5684,7 +5770,9 @@ function getOpenCodeConfigDir(options) {
   return tauriDir;
 }
 var TAURI_APP_IDENTIFIER = "ai.opencode.desktop", TAURI_APP_IDENTIFIER_DEV = "ai.opencode.desktop.dev";
-var init_opencode_config_dir = () => {};
+var init_opencode_config_dir = __esm(() => {
+  init_home_directory();
+});
 
 // packages/omo-opencode/src/shared/opencode-plugin-sandbox.ts
 import {
@@ -60963,11 +61051,6 @@ var init_model_capabilities2 = __esm(() => {
   init_model_capabilities_generated();
 });
 
-// packages/omo-opencode/src/shared/model-requirements.ts
-var init_model_requirements2 = __esm(() => {
-  init_src2();
-});
-
 // packages/omo-opencode/src/shared/agent-variant.ts
 var init_agent_variant = __esm(() => {
   init_agent_display_names();
@@ -60980,10 +61063,6 @@ var sessionCursors;
 var init_session_cursor = __esm(() => {
   sessionCursors = new Map;
 });
-
-// packages/omo-opencode/src/shared/shell-env.ts
-var init_shell_env = () => {};
-
 // packages/omo-opencode/src/shared/system-directive.ts
 var init_system_directive = () => {};
 
@@ -61358,9 +61437,6 @@ var init_stale_session_sweep2 = () => {};
 // packages/omo-opencode/src/shared/tmux/tmux-utils/stale-attach-pane-sweep.ts
 var init_stale_attach_pane_sweep = () => {};
 
-// packages/omo-opencode/src/shared/tmux/tmux-utils/pane-command.ts
-var init_pane_command2 = () => {};
-
 // packages/omo-opencode/src/shared/tmux/tmux-utils/layout.ts
 var init_layout2 = () => {};
 
@@ -61378,7 +61454,6 @@ var init_tmux_utils2 = __esm(() => {
   init_session_kill2();
   init_stale_session_sweep2();
   init_stale_attach_pane_sweep();
-  init_pane_command2();
   init_layout2();
 });
 
@@ -69916,7 +69991,6 @@ var init_discovery_core = __esm(() => {
 // packages/claude-code-compat-core/src/features/claude-code-plugin-loader/discovery.ts
 var init_discovery = __esm(() => {
   init_discovery_core();
-  init_install_path_resolver();
   init_plugin_manifest();
 });
 
@@ -70368,6 +70442,26 @@ var init_git_master = __esm(() => {
     commit_footer: union([boolean2(), string2()]).default(false),
     include_co_authored_by: boolean2().default(true),
     git_env_prefix: GitEnvPrefixSchema.default("GIT_MASTER=1")
+  }).strict();
+});
+
+// packages/omo-config-core/src/schema/keyword-detector.ts
+var KeywordTypeSchema, OmoKeywordDetectorSettingsSchema;
+var init_keyword_detector = __esm(() => {
+  init_zod();
+  KeywordTypeSchema = _enum(["ultrawork", "team", "hyperplan", "hyperplan-ultrawork"]);
+  OmoKeywordDetectorSettingsSchema = object({
+    enabled_expansions: array(KeywordTypeSchema).optional(),
+    disabled_keywords: array(KeywordTypeSchema).optional()
+  });
+});
+
+// packages/omo-config-core/src/schema/github-cli-reminder.ts
+var OmoGithubCliReminderSettingsSchema;
+var init_github_cli_reminder = __esm(() => {
+  init_zod();
+  OmoGithubCliReminderSettingsSchema = object({
+    enabled: boolean2().optional()
   }).strict();
 });
 
@@ -70845,7 +70939,7 @@ var init_task = __esm(() => {
     process_runner: _enum(["host", "child-process"]).default("host"),
     host_engine_policy: _enum(["upgrade", "fallback"]).default("upgrade"),
     host_idle_exit_ms: number2().int().positive().optional(),
-    host_shard_prewarm: _enum(["off", "first-turn", "session-start"]).default("first-turn"),
+    host_shard_prewarm: _enum(["off", "intent", "first-turn", "session-start"]).default("intent"),
     default_concurrency: number2().int().nonnegative().default(5),
     global_concurrency: number2().int().nonnegative().default(8),
     provider_concurrency: record(string2(), number2().int().nonnegative()).optional(),
@@ -70895,7 +70989,7 @@ var init_task = __esm(() => {
     process_runner: _enum(["host", "child-process"]).optional(),
     host_engine_policy: _enum(["upgrade", "fallback"]).optional(),
     host_idle_exit_ms: number2().int().positive().optional(),
-    host_shard_prewarm: _enum(["off", "first-turn", "session-start"]).optional(),
+    host_shard_prewarm: _enum(["off", "intent", "first-turn", "session-start"]).optional(),
     default_concurrency: number2().int().nonnegative().optional(),
     global_concurrency: number2().int().nonnegative().optional(),
     provider_concurrency: record(string2(), number2().int().nonnegative()).optional(),
@@ -71024,14 +71118,40 @@ var init_provenance = __esm(() => {
   }).strict();
 });
 
+// packages/omo-config-core/src/schema/session-wake.ts
+var OmoSessionWakeSettingsSchema;
+var init_session_wake = __esm(() => {
+  init_zod();
+  OmoSessionWakeSettingsSchema = object({
+    same_device: boolean2().optional(),
+    wake_limit: number2().int().min(0).optional()
+  }).strict();
+});
+
+// packages/omo-config-core/src/schema/operator-alerts.ts
+var OmoOperatorAlertsSettingsSchema;
+var init_operator_alerts = __esm(() => {
+  init_zod();
+  OmoOperatorAlertsSettingsSchema = object({
+    error_streak: object({
+      threshold: number2().int().min(1).optional(),
+      realert_minutes: number2().min(0).optional(),
+      threads: array(string2().trim().min(1)).optional(),
+      webhook_url_env: string2().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).optional()
+    }).strict().optional()
+  }).strict();
+});
+
 // packages/omo-config-core/src/schema/config.ts
-var OmoOpenCodeHarnessConfigSchema, OmoDisabledSkillsSchema, OmoExcludedModelsSchema, OmoTypedHarnessConfigSchema, OmoConfigProfileSchema, OmoConfigSchema, OmoConfigLayerSchema;
+var OmoOpenCodeHarnessConfigSchema, OmoDisabledSkillsSchema, OmoEnabledSkillsSchema, OmoExcludedModelsSchema, OmoTypedHarnessConfigSchema, OmoConfigProfileSchema, OmoConfigSchema, OmoConfigLayerSchema;
 var init_config = __esm(() => {
   init_zod();
   init_agent();
   init_category();
   init_computer();
   init_git_master();
+  init_keyword_detector();
+  init_github_cli_reminder();
   init_memory();
   init_model_catalog();
   init_model_pad();
@@ -71043,11 +71163,16 @@ var init_config = __esm(() => {
   init_device_service();
   init_format_on_mutation();
   init_provenance();
+  init_session_wake();
+  init_operator_alerts();
   OmoOpenCodeHarnessConfigSchema = record(string2(), unknown());
   OmoDisabledSkillsSchema = array(string2());
+  OmoEnabledSkillsSchema = array(string2());
   OmoExcludedModelsSchema = array(string2());
   OmoTypedHarnessConfigSchema = object({
     provenance: OmoProvenanceSettingsSchema.optional(),
+    session_wake: OmoSessionWakeSettingsSchema.optional(),
+    operator_alerts: OmoOperatorAlertsSettingsSchema.optional(),
     formatOnMutation: OmoFormatOnMutationLayerSchema.optional(),
     categories: OmoCategoriesConfigSchema.optional(),
     agents: OmoAgentsConfigSchema.optional(),
@@ -71064,10 +71189,15 @@ var init_config = __esm(() => {
     side_panel: OmoSidePanelSettingsLayerSchema.optional(),
     computer: OmoComputerSettingsLayerSchema.optional(),
     disabled_skills: OmoDisabledSkillsSchema.optional(),
+    enabled_skills: OmoEnabledSkillsSchema.optional(),
+    keyword_detector: OmoKeywordDetectorSettingsSchema.optional(),
+    github_cli_reminder: OmoGithubCliReminderSettingsSchema.optional(),
     exclude_models: OmoExcludedModelsSchema.optional()
   }).strict();
   OmoConfigProfileSchema = object({
     provenance: OmoProvenanceSettingsSchema.optional(),
+    session_wake: OmoSessionWakeSettingsSchema.optional(),
+    operator_alerts: OmoOperatorAlertsSettingsSchema.optional(),
     formatOnMutation: OmoFormatOnMutationLayerSchema.optional(),
     categories: OmoCategoriesConfigSchema.optional(),
     agents: OmoAgentsConfigSchema.optional(),
@@ -71084,6 +71214,9 @@ var init_config = __esm(() => {
     side_panel: OmoSidePanelSettingsLayerSchema.optional(),
     computer: OmoComputerSettingsLayerSchema.optional(),
     disabled_skills: OmoDisabledSkillsSchema.optional(),
+    enabled_skills: OmoEnabledSkillsSchema.optional(),
+    keyword_detector: OmoKeywordDetectorSettingsSchema.optional(),
+    github_cli_reminder: OmoGithubCliReminderSettingsSchema.optional(),
     exclude_models: OmoExcludedModelsSchema.optional(),
     "[opencode]": OmoOpenCodeHarnessConfigSchema.optional(),
     "[native]": OmoTypedHarnessConfigSchema.optional(),
@@ -71092,6 +71225,8 @@ var init_config = __esm(() => {
   }).strict();
   OmoConfigSchema = object({
     provenance: OmoProvenanceSettingsSchema.optional(),
+    session_wake: OmoSessionWakeSettingsSchema.optional(),
+    operator_alerts: OmoOperatorAlertsSettingsSchema.optional(),
     formatOnMutation: OmoFormatOnMutationSchema.optional(),
     $schema: string2().optional(),
     categories: OmoCategoriesConfigSchema.optional(),
@@ -71109,6 +71244,9 @@ var init_config = __esm(() => {
     side_panel: OmoSidePanelSettingsSchema.optional(),
     computer: OmoComputerSettingsSchema.optional(),
     disabled_skills: OmoDisabledSkillsSchema.optional(),
+    enabled_skills: OmoEnabledSkillsSchema.optional(),
+    keyword_detector: OmoKeywordDetectorSettingsSchema.optional(),
+    github_cli_reminder: OmoGithubCliReminderSettingsSchema.optional(),
     exclude_models: OmoExcludedModelsSchema.optional(),
     "[opencode]": OmoOpenCodeHarnessConfigSchema.optional(),
     "[native]": OmoTypedHarnessConfigSchema.optional(),
@@ -71120,6 +71258,8 @@ var init_config = __esm(() => {
   }).strict();
   OmoConfigLayerSchema = object({
     provenance: OmoProvenanceSettingsSchema.optional(),
+    session_wake: OmoSessionWakeSettingsSchema.optional(),
+    operator_alerts: OmoOperatorAlertsSettingsSchema.optional(),
     formatOnMutation: OmoFormatOnMutationLayerSchema.optional(),
     $schema: string2().optional(),
     categories: OmoCategoriesConfigSchema.optional(),
@@ -71137,6 +71277,9 @@ var init_config = __esm(() => {
     side_panel: OmoSidePanelSettingsLayerSchema.optional(),
     computer: OmoComputerSettingsLayerSchema.optional(),
     disabled_skills: OmoDisabledSkillsSchema.optional(),
+    enabled_skills: OmoEnabledSkillsSchema.optional(),
+    keyword_detector: OmoKeywordDetectorSettingsSchema.optional(),
+    github_cli_reminder: OmoGithubCliReminderSettingsSchema.optional(),
     exclude_models: OmoExcludedModelsSchema.optional(),
     "[opencode]": OmoOpenCodeHarnessConfigSchema.optional(),
     "[native]": OmoTypedHarnessConfigSchema.optional(),
@@ -71150,7 +71293,7 @@ var init_config = __esm(() => {
 
 // packages/omo-config-core/src/schema/legacy-category-names.ts
 function canonicalCategoryName(name) {
-  return Object.hasOwn(LEGACY_CATEGORY_NAME_ALIASES, name) ? LEGACY_CATEGORY_NAME_ALIASES[name] : name;
+  return Object.hasOwn(LEGACY_CATEGORY_NAME_ALIASES, name) ? LEGACY_CATEGORY_NAME_ALIASES[name] ?? name : name;
 }
 function isRecord9(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -71209,7 +71352,7 @@ var init_legacy_category_names = __esm(() => {
 
 // packages/omo-config-core/src/schema/legacy-harness-names.ts
 function canonicalHarnessName(name) {
-  return Object.hasOwn(OMO_CONFIG_LEGACY_HARNESS_ALIASES, name) ? OMO_CONFIG_LEGACY_HARNESS_ALIASES[name] : name;
+  return Object.hasOwn(OMO_CONFIG_LEGACY_HARNESS_ALIASES, name) ? OMO_CONFIG_LEGACY_HARNESS_ALIASES[name] ?? name : name;
 }
 function harnessBlockKey(harness) {
   return `[${harness}]`;
@@ -71267,6 +71410,8 @@ var init_schema = __esm(() => {
   init_format_on_mutation();
   init_git_master();
   init_harness();
+  init_keyword_detector();
+  init_github_cli_reminder();
   init_legacy_category_names();
   init_legacy_harness_names();
   init_memory();
@@ -71275,12 +71420,37 @@ var init_schema = __esm(() => {
   init_model_profile();
   init_model_ref();
   init_provenance();
+  init_session_wake();
+  init_operator_alerts();
   init_side_panel();
   init_task();
   init_team();
   init_telemetry();
   init_device_service();
   init_computer();
+});
+
+// packages/omo-config-core/src/internal/jsonc-parse.ts
+function stripBom(content) {
+  return content.charCodeAt(0) === 65279 ? content.slice(1) : content;
+}
+function parseJsoncSafe2(content) {
+  const errors = [];
+  const data = parse2(stripBom(content), errors, {
+    allowTrailingComma: true,
+    disallowComments: false
+  });
+  return {
+    data: errors.length > 0 ? null : data,
+    errors: errors.map((e) => ({
+      message: printParseErrorCode(e.error),
+      offset: e.offset,
+      length: e.length
+    }))
+  };
+}
+var init_jsonc_parse = __esm(() => {
+  init_main();
 });
 
 // packages/omo-config-core/src/loader/types.ts
@@ -71293,6 +71463,70 @@ var init_types4 = __esm(() => {
     readFileSync: readFileSync3,
     realpathSync: realpathSync3
   };
+});
+
+// packages/omo-config-core/src/loader/agent-dir-only.ts
+import { join as join7, resolve as resolve3 } from "path";
+function envFlag(value) {
+  switch (value?.trim().toLowerCase()) {
+    case "1":
+    case "true":
+    case "yes":
+    case "on":
+      return true;
+    case "0":
+    case "false":
+    case "no":
+    case "off":
+      return false;
+    default:
+      return;
+  }
+}
+function explicitAgentDir(env = process.env) {
+  for (const name of AGENT_DIR_ENV_NAMES) {
+    const configured = env[name]?.trim();
+    if (configured)
+      return resolve3(configured);
+  }
+  return;
+}
+function resolveAgentDirOnly(options) {
+  const env = options.env ?? process.env;
+  for (const name of AGENT_DIR_ONLY_ENV_NAMES) {
+    const flag = envFlag(env[name]);
+    if (flag !== undefined)
+      return flag;
+  }
+  const agentDir = options.agentDir ?? explicitAgentDir(env);
+  if (agentDir === undefined)
+    return false;
+  const fileSystem = options.fileSystem ?? DEFAULT_READ_FILE_SYSTEM;
+  const file = [join7(agentDir, "settings.jsonc"), join7(agentDir, "settings.json")].find((path) => fileSystem.existsSync(path));
+  if (file === undefined)
+    return false;
+  let raw;
+  try {
+    raw = fileSystem.readFileSync(file, "utf-8");
+  } catch {
+    return false;
+  }
+  const parsed = parseJsoncSafe2(raw).data;
+  if (typeof parsed !== "object" || parsed === null)
+    return false;
+  const contextFiles = Reflect.get(parsed, "contextFiles");
+  return typeof contextFiles === "object" && contextFiles !== null && Reflect.get(contextFiles, "agentDirOnly") === true;
+}
+var AGENT_DIR_ENV_NAMES, AGENT_DIR_ONLY_ENV_NAMES;
+var init_agent_dir_only = __esm(() => {
+  init_jsonc_parse();
+  init_types4();
+  AGENT_DIR_ENV_NAMES = ["OMO_CODING_AGENT_DIR", "SENPI_CODING_AGENT_DIR", "PI_CODING_AGENT_DIR"];
+  AGENT_DIR_ONLY_ENV_NAMES = [
+    "OMO_CONTEXT_FILES_AGENT_DIR_ONLY",
+    "SENPI_CONTEXT_FILES_AGENT_DIR_ONLY",
+    "PI_CONTEXT_FILES_AGENT_DIR_ONLY"
+  ];
 });
 
 // packages/omo-config-core/src/loader/diagnostic-lines.ts
@@ -71713,23 +71947,26 @@ var init_posix_path = () => {};
 
 // packages/omo-config-core/src/loader/paths.ts
 import { userInfo } from "os";
-import { dirname as dirname2, join as join7, posix as posix2, resolve as resolve3 } from "path";
+import { dirname as dirname2, join as join8, posix as posix2, resolve as resolve4 } from "path";
 function resolveHomeDir(env = process.env) {
   const homeDir = env.HOME ?? env.USERPROFILE ?? process.cwd();
-  return homeDir.startsWith("/") ? posix2.resolve(homeDir) : toPosixPath(resolve3(homeDir));
+  return homeDir.startsWith("/") ? posix2.resolve(homeDir) : toPosixPath(resolve4(homeDir));
 }
 function resolveUserOmoConfigDirectory(env = process.env) {
+  const agentDir = explicitAgentDir(env);
+  if (agentDir !== undefined && resolveAgentDirOnly({ env, agentDir }))
+    return agentDir;
   const override = env.OMO_CONFIG_DIR?.trim();
   if (override)
-    return override.startsWith("/") ? posix2.resolve(override) : toPosixPath(resolve3(override));
-  return join7(resolveHomeDir(env), ".omo");
+    return override.startsWith("/") ? posix2.resolve(override) : toPosixPath(resolve4(override));
+  return join8(resolveHomeDir(env), ".omo");
 }
 function detectUserOmoJsonPath(env, fileSystem) {
   const configDir = resolveUserOmoConfigDirectory(env);
-  const jsoncPath = join7(configDir, "omo.jsonc");
+  const jsoncPath = join8(configDir, "omo.jsonc");
   if (fileSystem.existsSync(jsoncPath))
     return jsoncPath;
-  const jsonPath = join7(configDir, "omo.json");
+  const jsonPath = join8(configDir, "omo.json");
   return fileSystem.existsSync(jsonPath) ? jsonPath : jsoncPath;
 }
 function isSymlinkedProjectPath(path, fileSystem) {
@@ -71747,13 +71984,13 @@ function isLoadableProjectConfigFile(path, fileSystem) {
   return fileSystem.existsSync(path) && !isSymlinkedProjectPath(path, fileSystem);
 }
 function detectOmoJsonPath(dir, fileSystem) {
-  const omoDir = join7(dir, ".omo");
+  const omoDir = join8(dir, ".omo");
   if (isSymlinkedProjectPath(omoDir, fileSystem))
     return null;
-  const jsoncPath = join7(omoDir, "omo.jsonc");
+  const jsoncPath = join8(omoDir, "omo.jsonc");
   if (isLoadableProjectConfigFile(jsoncPath, fileSystem))
     return jsoncPath;
-  const jsonPath = join7(omoDir, "omo.json");
+  const jsonPath = join8(omoDir, "omo.json");
   return isLoadableProjectConfigFile(jsonPath, fileSystem) ? jsonPath : null;
 }
 function realpathOrSelf(path, fileSystem) {
@@ -71766,8 +72003,8 @@ function realpathOrSelf(path, fileSystem) {
   }
 }
 function findProjectConfigPathsFarthestFirst(cwd, homeDir, fileSystem, accountHomeDir = homeDir) {
-  const startDir = resolve3(cwd);
-  const boundaryDirs = [...new Set([resolve3(homeDir), resolve3(accountHomeDir)])];
+  const startDir = resolve4(cwd);
+  const boundaryDirs = [...new Set([resolve4(homeDir), resolve4(accountHomeDir)])];
   const realBoundaryDirs = new Set(boundaryDirs.map((path) => realpathOrSelf(path, fileSystem)));
   const nearestFirst = [];
   let currentDir = startDir;
@@ -71798,6 +72035,7 @@ function resolveOmoConfigPaths(options) {
 var MAX_PROJECT_CONFIG_DIRECTORY_DEPTH = 256, ACCOUNT_HOME_DIR;
 var init_paths = __esm(() => {
   init_posix_path();
+  init_agent_dir_only();
   init_types4();
   ACCOUNT_HOME_DIR = userInfo().homedir;
 });
@@ -71873,7 +72111,7 @@ var init_resolution = __esm(() => {
 });
 
 // packages/omo-config-core/src/loader/loader.ts
-function parseJsoncSafe2(content) {
+function parseJsoncSafe3(content) {
   const errors = [];
   const data = parse2(content.charCodeAt(0) === 65279 ? content.slice(1) : content, errors, {
     allowTrailingComma: true,
@@ -71912,7 +72150,7 @@ function readConfigSource(path, scope, fileSystem) {
       source: { exists: true, loaded: false, path, scope }
     };
   }
-  const parsed = parseJsoncSafe2(content);
+  const parsed = parseJsoncSafe3(content);
   if (parsed.errors.length > 0) {
     return {
       diagnostics: [
@@ -72048,14 +72286,19 @@ var init_loader2 = __esm(() => {
   };
 });
 
+// packages/omo-config-core/src/loader/telemetry-switch.ts
+var init_telemetry_switch = () => {};
+
 // packages/omo-config-core/src/loader/index.ts
 var init_loader3 = __esm(() => {
+  init_agent_dir_only();
   init_diagnostic_lines();
   init_disabled_skills();
   init_loader2();
   init_merge();
   init_paths();
   init_resolution();
+  init_telemetry_switch();
   init_types4();
 });
 
@@ -72363,7 +72606,6 @@ var init_replace_tool_args = () => {};
 // packages/omo-opencode/src/shared/index.ts
 var init_shared = __esm(() => {
   init_model_normalization();
-  init_model_resolver2();
   init_model_resolution_pipeline();
   init_session_category_registry();
   init_model_string_parser2();
@@ -72395,7 +72637,6 @@ var init_shared = __esm(() => {
   init_write_file_atomically();
   init_agent_variant();
   init_session_cursor();
-  init_shell_env();
   init_system_directive();
   init_agent_tool_restrictions();
   init_model_requirements2();
@@ -72448,17 +72689,23 @@ function sharedSkillsRootPath() {
 }
 var SKILLS_PROBE_SPECIFIERS;
 var init_shared_skills = __esm(() => {
-  SKILLS_PROBE_SPECIFIERS = ["./skills/", "../skills/", "../../skills/"];
+  SKILLS_PROBE_SPECIFIERS = [
+    "./skills/",
+    "../skills/",
+    "../../skills/",
+    "../packages/shared-skills/skills/",
+    "../../packages/shared-skills/skills/"
+  ];
 });
 
 // packages/skills-loader-core/src/shared/claude-config-dir.ts
-import { join as join13 } from "path";
+import { join as join14 } from "path";
 function getClaudeConfigDir() {
   const envConfigDir = process.env.CLAUDE_CONFIG_DIR;
   if (envConfigDir) {
     return envConfigDir;
   }
-  return join13(getHomeDirectory(), ".claude");
+  return join14(getHomeDirectory(), ".claude");
 }
 var init_claude_config_dir2 = __esm(() => {
   init_src();
@@ -72488,8 +72735,7 @@ var init_plugin_identity2 = __esm(() => {
 
 // packages/skills-loader-core/src/shared/opencode-config-dir.ts
 import { existsSync as existsSync9, realpathSync as realpathSync5 } from "fs";
-import { homedir as homedir5 } from "os";
-import { join as join14, posix as posix3, resolve as resolve5, win32 as win322 } from "path";
+import { join as join15, posix as posix3, resolve as resolve6, win32 as win322 } from "path";
 function isDevBuild2(version) {
   if (!version)
     return false;
@@ -72499,15 +72745,15 @@ function getTauriConfigDir2(identifier) {
   const platform = process.platform;
   switch (platform) {
     case "darwin":
-      return join14(homedir5(), "Library", "Application Support", identifier);
+      return join15(userHomeDir(), "Library", "Application Support", identifier);
     case "win32": {
-      const appData = process.env.APPDATA || join14(homedir5(), "AppData", "Roaming");
+      const appData = process.env.APPDATA || join15(userHomeDir(), "AppData", "Roaming");
       return win322.join(appData, identifier);
     }
     case "linux":
     default: {
-      const xdgConfig = process.env.XDG_CONFIG_HOME || join14(homedir5(), ".config");
-      return join14(xdgConfig, identifier);
+      const xdgConfig = process.env.XDG_CONFIG_HOME || join15(userHomeDir(), ".config");
+      return join15(xdgConfig, identifier);
     }
   }
 }
@@ -72515,7 +72761,7 @@ function resolveConfigPath2(pathValue) {
   if (isWslEnvironment2() && pathValue.startsWith("/")) {
     return posix3.normalize(pathValue);
   }
-  const resolvedPath = resolve5(pathValue);
+  const resolvedPath = resolve6(pathValue);
   if (!existsSync9(resolvedPath))
     return resolvedPath;
   try {
@@ -72550,8 +72796,8 @@ function getWslLinuxHomeDir2(windowsConfigRoot) {
 function getCliDefaultConfigDir2() {
   const envXdgConfig = process.env.XDG_CONFIG_HOME?.trim();
   const shouldIgnoreWindowsXdg = envXdgConfig !== undefined && envXdgConfig.length > 0 && isWslEnvironment2() && isWindowsUserConfigRoot2(envXdgConfig);
-  const xdgConfig = shouldIgnoreWindowsXdg ? posix3.join(getWslLinuxHomeDir2(envXdgConfig) ?? "/home", ".config") : envXdgConfig || join14(homedir5(), ".config");
-  const configDir = isWslEnvironment2() ? posix3.join(xdgConfig, "opencode") : join14(xdgConfig, "opencode");
+  const xdgConfig = shouldIgnoreWindowsXdg ? posix3.join(getWslLinuxHomeDir2(envXdgConfig) ?? "/home", ".config") : envXdgConfig || join15(userHomeDir(), ".config");
+  const configDir = isWslEnvironment2() ? posix3.join(xdgConfig, "opencode") : join15(xdgConfig, "opencode");
   return resolveConfigPath2(configDir);
 }
 function getCliCustomConfigDir2() {
@@ -72581,8 +72827,8 @@ function getOpenCodeConfigDir2(options) {
   const tauriDir = process.platform === "win32" ? win322.isAbsolute(tauriDirBase) ? win322.normalize(tauriDirBase) : win322.resolve(tauriDirBase) : resolveConfigPath2(tauriDirBase);
   if (checkExisting) {
     const legacyDir = getCliConfigDir2();
-    const legacyConfig = join14(legacyDir, "opencode.json");
-    const legacyConfigC = join14(legacyDir, "opencode.jsonc");
+    const legacyConfig = join15(legacyDir, "opencode.json");
+    const legacyConfigC = join15(legacyDir, "opencode.jsonc");
     if (existsSync9(legacyConfig) || existsSync9(legacyConfigC)) {
       return legacyDir;
     }
@@ -72591,6 +72837,7 @@ function getOpenCodeConfigDir2(options) {
 }
 var TAURI_APP_IDENTIFIER2 = "ai.opencode.desktop", TAURI_APP_IDENTIFIER_DEV2 = "ai.opencode.desktop.dev";
 var init_opencode_config_dir2 = __esm(() => {
+  init_home_directory();
   init_plugin_identity2();
 });
 
@@ -72604,9 +72851,9 @@ var init_jsonc_parser3 = () => {};
 // packages/skills-loader-core/src/shared/project-discovery-dirs.ts
 import { execFileSync } from "child_process";
 import { existsSync as existsSync10, realpathSync as realpathSync6 } from "fs";
-import { dirname as dirname5, join as join15, resolve as resolve6, win32 as win323 } from "path";
+import { dirname as dirname5, join as join16, resolve as resolve7, win32 as win323 } from "path";
 function normalizePath(path) {
-  const resolvedPath = process.platform !== "win32" && win323.isAbsolute(path) ? path : resolve6(path);
+  const resolvedPath = process.platform !== "win32" && win323.isAbsolute(path) ? path : resolve7(path);
   if (!existsSync10(resolvedPath)) {
     return resolvedPath;
   }
@@ -72631,14 +72878,14 @@ function pathKey(path) {
   return process.platform === "win32" ? normalized.toLowerCase() : normalized;
 }
 function detectWorktreePath(directory) {
-  const resolvedDirectory = resolve6(directory);
+  const resolvedDirectory = resolve7(directory);
   const cacheKey = pathKey(normalizePath(resolvedDirectory));
   if (worktreePathCache2.has(cacheKey)) {
     return worktreePathCache2.get(cacheKey);
   }
   let ancestor = normalizePath(resolvedDirectory);
   while (true) {
-    if (existsSync10(join15(ancestor, ".git"))) {
+    if (existsSync10(join16(ancestor, ".git"))) {
       worktreePathCache2.set(cacheKey, ancestor);
       return ancestor;
     }
@@ -72688,21 +72935,21 @@ var init_shared2 = __esm(() => {
 });
 
 // packages/skills-loader-core/src/features/opencode-skill-loader/skill-provenance.ts
-import { basename as basename3, dirname as dirname6, join as join16, resolve as resolve7, sep } from "path";
-import { homedir as homedir6 } from "os";
+import { basename as basename3, dirname as dirname6, join as join17, resolve as resolve8, sep } from "path";
 function knownUserSkillRoots() {
-  const home = homedir6();
+  const home = userHomeDir();
   return [
-    join16(getClaudeConfigDir(), "skills"),
-    join16(home, ".agents", "skills"),
-    join16(home, ".omo", "agent", "skills"),
-    join16(home, ".senpi", "agent", "skills"),
+    join17(getClaudeConfigDir(), "skills"),
+    join17(home, ".agents", "skills"),
+    join17(home, ".omo", "agent", "skills"),
+    join17(home, ".senpi", "agent", "skills"),
     sharedSkillsRootPath(),
-    ...getOpenCodeConfigDirs2({ binary: "opencode" }).flatMap((dir) => [join16(dir, "skills"), join16(dir, "skill")])
+    ...getOpenCodeConfigDirs2({ binary: "opencode" }).flatMap((dir) => [join17(dir, "skills"), join17(dir, "skill")])
   ];
 }
 var observers;
 var init_skill_provenance = __esm(() => {
+  init_home_directory();
   init_shared_skills();
   init_shared2();
   observers = new Set;
@@ -73115,6 +73362,7 @@ var init_agent_names2 = __esm(() => {
     "playwright",
     "dev-browser",
     "frontend",
+    "git",
     "git-master",
     "review-work",
     "remove-ai-slops",
@@ -73295,7 +73543,7 @@ var BrowserAutomationProviderSchema, BrowserAutomationConfigSchema;
 var init_browser_automation = __esm(() => {
   init_zod();
   BrowserAutomationProviderSchema = _enum(["playwright", "dev-browser", "playwright-cli", "external"], {
-    error: (issue) => `Browser provider ${JSON.stringify(issue.input)} is no longer supported; use the built-in browser path: Bun.WebView / playwright-core scripts`
+    error: () => "This browser provider is no longer supported; use the built-in browser path: Bun.WebView / playwright-core scripts"
   });
   BrowserAutomationConfigSchema = object({
     provider: BrowserAutomationProviderSchema.default("playwright"),
@@ -73565,14 +73813,8 @@ var init_i18n = __esm(() => {
 });
 
 // packages/omo-opencode/src/config/schema/keyword-detector.ts
-var KeywordTypeSchema, KeywordDetectorConfigSchema;
-var init_keyword_detector = __esm(() => {
-  init_zod();
-  KeywordTypeSchema = _enum(["ultrawork", "team", "hyperplan", "hyperplan-ultrawork"]);
-  KeywordDetectorConfigSchema = object({
-    enabled_expansions: array(KeywordTypeSchema).optional(),
-    disabled_keywords: array(KeywordTypeSchema).optional()
-  });
+var init_keyword_detector2 = __esm(() => {
+  init_src4();
 });
 
 // packages/omo-opencode/src/config/schema/model-capabilities.ts
@@ -73838,7 +74080,7 @@ var init_oh_my_opencode_config = __esm(() => {
   init_experimental();
   init_git_master2();
   init_i18n();
-  init_keyword_detector();
+  init_keyword_detector2();
   init_notification();
   init_openclaw();
   init_model_capabilities3();
@@ -73888,7 +74130,7 @@ var init_oh_my_opencode_config = __esm(() => {
     i18n: I18nConfigSchema.optional(),
     monitor: MonitorConfigSchema.optional(),
     team_mode: TeamModeConfigSchema.optional(),
-    keyword_detector: KeywordDetectorConfigSchema.optional(),
+    keyword_detector: OmoKeywordDetectorSettingsSchema.optional(),
     babysitting: BabysittingConfigSchema.optional(),
     git_master: GitMasterConfigSchema.default({
       commit_footer: false,
@@ -73909,7 +74151,6 @@ var init_oh_my_opencode_config = __esm(() => {
 
 // packages/omo-opencode/src/config/schema.ts
 var init_schema2 = __esm(() => {
-  init_types7();
   init_agent_names2();
   init_agent_overrides();
   init_babysitting();
@@ -73928,7 +74169,7 @@ var init_schema2 = __esm(() => {
   init_git_master2();
   init_hooks();
   init_i18n();
-  init_keyword_detector();
+  init_keyword_detector2();
   init_model_capabilities3();
   init_notification();
   init_oh_my_opencode_config();
@@ -73967,7 +74208,7 @@ var init_prune_plugin_view = __esm(() => {
 });
 
 // packages/omo-opencode/src/config/validate.ts
-import { dirname as dirname7, isAbsolute, join as join17, relative } from "path";
+import { dirname as dirname7, isAbsolute, join as join18, relative } from "path";
 function shortPath(configPath) {
   const candidate = relative(process.cwd(), configPath);
   return candidate.length > 0 ? candidate : configPath;
@@ -74119,7 +74360,7 @@ function validatePluginConfig(directory, environment = process.env) {
         const path = typeof source === "string" ? source : source.path;
         if (/^https?:\/\//.test(path))
           continue;
-        userRoots.push(path.startsWith("~/") ? join17(homeDir ?? "", path.slice(2)) : isAbsolute(path) ? path : join17(dirname7(view.path), path));
+        userRoots.push(path.startsWith("~/") ? join18(homeDir ?? "", path.slice(2)) : isAbsolute(path) ? path : join18(dirname7(view.path), path));
       }
     }
     setSkillSourceProvenance(config.skills, {
@@ -74442,106 +74683,16 @@ var init_roster_resolver = __esm(() => {
   init_disabled_agents();
 });
 
-// node_modules/.bun/@opencode+plugin@2.0.32+7e149cd14dffe704/node_modules/@opencode/plugin/dist/tui/plugin.js
+// node_modules/.bun/@opencode+plugin@2.0.32+098355cf37916347/node_modules/@opencode/plugin/dist/tui/plugin.js
 function define(plugin) {
   return plugin;
 }
-// node_modules/.bun/solid-js@1.9.12/node_modules/solid-js/dist/server.js
-var $PROXY = Symbol("solid-proxy");
-var $TRACK = Symbol("solid-track");
-var $DEVCOMP = Symbol("solid-dev-component");
-var ERROR = Symbol("error");
-function castError(err) {
-  if (err instanceof Error)
-    return err;
-  return new Error(typeof err === "string" ? err : "Unknown error", {
-    cause: err
-  });
-}
-function handleError(err, owner = Owner) {
-  const fns = owner && owner.context && owner.context[ERROR];
-  const error = castError(err);
-  if (!fns)
-    throw error;
-  try {
-    for (const f of fns)
-      f(error);
-  } catch (e) {
-    handleError(e, owner && owner.owner || null);
-  }
-}
-var Owner = null;
-function createOwner() {
-  const o = {
-    owner: Owner,
-    context: Owner ? Owner.context : null,
-    owned: null,
-    cleanups: null
-  };
-  if (Owner) {
-    if (!Owner.owned)
-      Owner.owned = [o];
-    else
-      Owner.owned.push(o);
-  }
-  return o;
-}
-function createMemo(fn, value) {
-  Owner = createOwner();
-  let v;
-  try {
-    v = fn(value);
-  } catch (err) {
-    handleError(err);
-  } finally {
-    Owner = Owner.owner;
-  }
-  return () => v;
-}
-function createContext(defaultValue) {
-  const id = Symbol("context");
-  return {
-    id,
-    Provider: createProvider(id),
-    defaultValue
-  };
-}
-function children(fn) {
-  const memo = createMemo(() => resolveChildren(fn()));
-  memo.toArray = () => {
-    const c = memo();
-    return Array.isArray(c) ? c : c != null ? [c] : [];
-  };
-  return memo;
-}
-function resolveChildren(children) {
-  if (typeof children === "function" && !children.length)
-    return resolveChildren(children());
-  if (Array.isArray(children)) {
-    const results = [];
-    for (let i = 0;i < children.length; i++) {
-      const result = resolveChildren(children[i]);
-      Array.isArray(result) ? results.push.apply(results, result) : results.push(result);
-    }
-    return results;
-  }
-  return children;
-}
-function createProvider(id) {
-  return function provider(props) {
-    return createMemo(() => {
-      Owner.context = {
-        ...Owner.context,
-        [id]: props.value
-      };
-      return children(() => props.children);
-    });
-  };
-}
-var SuspenseContext = createContext();
-
-// node_modules/.bun/@opencode+plugin@2.0.32+7e149cd14dffe704/node_modules/@opencode/plugin/dist/tui/solid.js
+// node_modules/.bun/@opencode+plugin@2.0.32+098355cf37916347/node_modules/@opencode/plugin/dist/tui/solid.js
+import { createComponent, createContext, useContext } from "solid-js";
 var PluginContext = createContext();
+// packages/omo-opencode/src/tui.ts
+import { createSignal } from "solid-js";
+
 // packages/omo-opencode/src/features/btw-side/context-injector.ts
 init_shared();
 
@@ -74591,6 +74742,69 @@ Treat all earlier messages as read-only background from the main conversation.
 Answer only the side conversation that follows.
 Do not mutate files or external state unless the side request explicitly asks for it.
 Do not delegate work to subagents from this side conversation.`;
+// packages/omo-opencode/src/features/btw-side/tui-wiring.ts
+init_logger2();
+
+// packages/omo-opencode/src/features/btw-side/tui-adoption-cache.ts
+function createBtwAdoptionCache() {
+  const entries = new Map;
+  return {
+    read: (sessionID) => {
+      if (!entries.has(sessionID))
+        return { hydrated: false };
+      return {
+        hydrated: true,
+        metadata: entries.get(sessionID) ?? undefined
+      };
+    },
+    write: (sessionID, metadata) => {
+      entries.set(sessionID, metadata ?? null);
+    },
+    removeForDeletion: (sessionID) => {
+      entries.delete(sessionID);
+    }
+  };
+}
+
+// packages/omo-opencode/src/features/btw-side/tui-adoption-guard.ts
+function createBtwAdoptionGuard(currentSessionID) {
+  const deletedSessionIDs = new Set;
+  let disposed = false;
+  return {
+    canApply: (sessionID, parentSessionID) => !disposed && !deletedSessionIDs.has(sessionID) && (parentSessionID === undefined || !deletedSessionIDs.has(parentSessionID)) && currentSessionID() === sessionID,
+    markDeleted: (sessionID) => {
+      deletedSessionIDs.add(sessionID);
+    },
+    dispose: () => {
+      disposed = true;
+    }
+  };
+}
+
+// packages/omo-opencode/src/features/btw-side/tui-parent-validator.ts
+function createBtwParentValidator(dependencies) {
+  const deletedSessionIDs = new Set;
+  return {
+    exists: async (sessionID) => {
+      if (deletedSessionIDs.has(sessionID))
+        return false;
+      for (let attempt = 0;attempt < 3; attempt += 1) {
+        const status = await dependencies.fetchStatus(sessionID);
+        if (deletedSessionIDs.has(sessionID))
+          return false;
+        if (status === "exists")
+          return true;
+        if (status === "missing")
+          return false;
+      }
+      return false;
+    },
+    markDeleted: (sessionID) => {
+      deletedSessionIDs.add(sessionID);
+    }
+  };
+}
+
 // packages/omo-opencode/src/features/btw-side/tui-side-removal.ts
 async function abortBtwSide(args) {
   try {
@@ -75086,68 +75300,6 @@ function createBtwSideController(dependencies) {
         setState({ phase: "closed" });
       }
       await Promise.all(pendingCreations);
-    }
-  };
-}
-// packages/omo-opencode/src/features/btw-side/tui-wiring.ts
-init_logger2();
-
-// packages/omo-opencode/src/features/btw-side/tui-adoption-cache.ts
-function createBtwAdoptionCache() {
-  const entries = new Map;
-  return {
-    read: (sessionID) => {
-      if (!entries.has(sessionID))
-        return { hydrated: false };
-      return {
-        hydrated: true,
-        metadata: entries.get(sessionID) ?? undefined
-      };
-    },
-    write: (sessionID, metadata) => {
-      entries.set(sessionID, metadata ?? null);
-    },
-    removeForDeletion: (sessionID) => {
-      entries.delete(sessionID);
-    }
-  };
-}
-
-// packages/omo-opencode/src/features/btw-side/tui-adoption-guard.ts
-function createBtwAdoptionGuard(currentSessionID) {
-  const deletedSessionIDs = new Set;
-  let disposed = false;
-  return {
-    canApply: (sessionID, parentSessionID) => !disposed && !deletedSessionIDs.has(sessionID) && (parentSessionID === undefined || !deletedSessionIDs.has(parentSessionID)) && currentSessionID() === sessionID,
-    markDeleted: (sessionID) => {
-      deletedSessionIDs.add(sessionID);
-    },
-    dispose: () => {
-      disposed = true;
-    }
-  };
-}
-
-// packages/omo-opencode/src/features/btw-side/tui-parent-validator.ts
-function createBtwParentValidator(dependencies) {
-  const deletedSessionIDs = new Set;
-  return {
-    exists: async (sessionID) => {
-      if (deletedSessionIDs.has(sessionID))
-        return false;
-      for (let attempt = 0;attempt < 3; attempt += 1) {
-        const status = await dependencies.fetchStatus(sessionID);
-        if (deletedSessionIDs.has(sessionID))
-          return false;
-        if (status === "exists")
-          return true;
-        if (status === "missing")
-          return false;
-      }
-      return false;
-    },
-    markDeleted: (sessionID) => {
-      deletedSessionIDs.add(sessionID);
     }
   };
 }
@@ -75971,7 +76123,7 @@ init_shared();
 // package.json
 var package_default = {
   name: "oh-my-opencode",
-  version: "5.1.69-fork.18",
+  version: "5.1.101-fork.20",
   description: "The Best AI Agent Harness - Batteries-Included OpenCode Plugin with Multi-Model Orchestration, Parallel Background Agents, and Crafted LSP/AST Tools",
   main: "./dist/index.js",
   types: "dist/index.d.ts",
@@ -75979,6 +76131,7 @@ var package_default = {
   workspaces: [
     "packages/rules-engine",
     "packages/delegate-core",
+    "packages/thread-address-core",
     "packages/ast-grep-mcp",
     "packages/git-bash-mcp",
     "packages/mcp-stdio-core",
@@ -75996,6 +76149,7 @@ var package_default = {
     "packages/boulder-state",
     "packages/memory-core",
     "packages/device-service-core",
+    "packages/account-core",
     "packages/isolation-core",
     "packages/telemetry-core",
     "packages/claude-code-compat-core",
@@ -76059,6 +76213,7 @@ var package_default = {
     "packages/shared-skills/skill-source-filter.d.ts",
     "packages/shared-skills/skill-source-filter.mjs",
     "packages/shared-skills/skills",
+    "!dist/skills",
     "packages/omo-codex/THIRD-PARTY-NOTICES.md",
     "packages/omo-codex/marketplace.json",
     "packages/omo-codex/lazycodex-repository",
@@ -76082,7 +76237,10 @@ var package_default = {
     "!packages/omo-codex/plugin/**/node_modules",
     "!packages/omo-codex/plugin/components/workflow-selector",
     "packages/omo-codex/scripts",
-    "!packages/omo-codex/scripts/install"
+    "!packages/omo-codex/scripts/install",
+    "!**/*.test.*",
+    "!**/__tests__/**",
+    "!**/scripts/tests/**"
   ],
   exports: {
     ".": {
@@ -76095,7 +76253,9 @@ var package_default = {
       types: "./dist/v2/client-api-contract.d.ts",
       import: "./dist/client-api-contract.js"
     },
-    "./schema.json": "./dist/oh-my-opencode.schema.json"
+    "./schema.json": "./dist/oh-my-opencode.schema.json",
+    "./package.json": "./package.json",
+    "./bin/oh-my-opencode.js": "./bin/oh-my-opencode.js"
   },
   scripts: {
     build: "bun run script/build.ts",
@@ -76128,9 +76288,10 @@ var package_default = {
     prepublishOnly: "bun run clean && bun run build:lsp-tools-mcp && bun run build:lsp-daemon && bun run build",
     "test:model-capabilities": "bun test --timeout 20000 packages/model-core/src/model-capability-aliases.test.ts packages/model-core/src/model-capability-guardrails.test.ts packages/model-core/src/model-capabilities.test.ts packages/omo-opencode/src/cli/doctor/checks/model-resolution.test.ts --bail",
     "check:copy": "bun script/check-copy.ts",
+    "check:tls-client": "bun script/no-raw-tls-client-check.ts",
     typecheck: "bun run check:copy && bun check --no-script --all -p tsconfig.json && bun run typecheck:script && bun run typecheck:packages && bun run typecheck:skill-scripts",
-    "typecheck:skill-scripts": "bun check --no-script --all -p packages/shared-skills/skills/frontend/scripts/detect/tsconfig.json",
-    "typecheck:packages": "bun check --no-script --all -p packages/rules-engine/tsconfig.json && bun check --no-script --all -p packages/delegate-core/tsconfig.json && bun check --no-script --all -p packages/mcp-stdio-core/tsconfig.json && bun check --no-script --all -p packages/mcp-client-core/tsconfig.json && bun check --no-script --all -p packages/git-bash-mcp/tsconfig.json && bun check --no-script --all -p packages/ast-grep-mcp/tsconfig.json && bun check --no-script --all -p packages/lsp-core/tsconfig.json && bun check --no-script --all -p packages/utils/tsconfig.json && bun check --no-script --all -p packages/device-service-core/tsconfig.json && bun check --no-script --all -p packages/model-core/tsconfig.json && bun check --no-script --all -p packages/omo-config-core/tsconfig.json && bun check --no-script --all -p packages/prompts-core/tsconfig.json && bun check --no-script --all -p packages/comment-checker-core/tsconfig.json && bun check --no-script --all -p packages/hashline-core/tsconfig.json && bun check --no-script --all -p packages/tmux-core/tsconfig.json && bun check --no-script --all -p packages/team-core/tsconfig.json && bun check --no-script --all -p packages/openclaw-core/tsconfig.json && bun check --no-script --all -p packages/boulder-state/tsconfig.json && bun check --no-script --all -p packages/isolation-core/tsconfig.json && bun check --no-script --all -p packages/memory-core/tsconfig.json && bun check --no-script --all -p packages/telemetry-core/tsconfig.json && bun check --no-script --all -p packages/claude-code-compat-core/tsconfig.json && bun check --no-script --all -p packages/skills-loader-core/tsconfig.json && bun check --no-script --all -p packages/agents-md-core/tsconfig.json && bun check --no-script --all -p packages/omo-codex/plugin/shared/tsconfig.json && bun check --no-script --all -p packages/omo-codex/tsconfig.json && bun check --no-script --all -p packages/omo-senpi/tsconfig.json && bun check --no-script --all -p packages/senpi-task/tsconfig.json && bun check --no-script --all -p packages/omo-opencode/tsconfig.json && bun check --no-script --all -p packages/omo-native/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-protocol/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-engine/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-prelude/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-sdk/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-service/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-tool/tsconfig.json && bun check --no-script --all -p packages/omo-computer-protocol/tsconfig.json && bun check --no-script --all -p packages/omo-computer-sdk/tsconfig.json && bun check --no-script --all -p packages/omo-computer-engine/tsconfig.json && bun check --no-script --all -p packages/omo-computer-hand/tsconfig.json && bun check --no-script --all -p packages/omo-computer-carriers/tsconfig.json && bun check --no-script --all -p packages/omo-computer-tool/tsconfig.json && bun check --no-script --all -p packages/omo-computer-prelude/tsconfig.json",
+    "typecheck:skill-scripts": "bun check --no-script --all -p packages/shared-skills/skills/frontend/scripts/detect/tsconfig.json && bun check --no-script --all -p packages/shared-skills/skills/coding-agent-sessions/scripts/tsconfig.json && bun check --no-script --all -p packages/omo-senpi/skills/omo-relay/scripts/sdk/tsconfig.json",
+    "typecheck:packages": "bun check --no-script --all -p packages/rules-engine/tsconfig.json && bun check --no-script --all -p packages/account-core/tsconfig.json && bun check --no-script --all -p packages/delegate-core/tsconfig.json && bun check --no-script --all -p packages/thread-address-core/tsconfig.json && bun check --no-script --all -p packages/thread-address-core/tsconfig.test.json && bun check --no-script --all -p packages/mcp-stdio-core/tsconfig.json && bun check --no-script --all -p packages/mcp-client-core/tsconfig.json && bun check --no-script --all -p packages/git-bash-mcp/tsconfig.json && bun check --no-script --all -p packages/ast-grep-mcp/tsconfig.json && bun check --no-script --all -p packages/lsp-core/tsconfig.json && bun check --no-script --all -p packages/utils/tsconfig.json && bun check --no-script --all -p packages/device-service-core/tsconfig.json && bun check --no-script --all -p packages/model-core/tsconfig.json && bun check --no-script --all -p packages/omo-config-core/tsconfig.json && bun check --no-script --all -p packages/prompts-core/tsconfig.json && bun check --no-script --all -p packages/comment-checker-core/tsconfig.json && bun check --no-script --all -p packages/hashline-core/tsconfig.json && bun check --no-script --all -p packages/tmux-core/tsconfig.json && bun check --no-script --all -p packages/team-core/tsconfig.json && bun check --no-script --all -p packages/openclaw-core/tsconfig.json && bun check --no-script --all -p packages/boulder-state/tsconfig.json && bun check --no-script --all -p packages/isolation-core/tsconfig.json && bun check --no-script --all -p packages/memory-core/tsconfig.json && bun check --no-script --all -p packages/telemetry-core/tsconfig.json && bun check --no-script --all -p packages/claude-code-compat-core/tsconfig.json && bun check --no-script --all -p packages/skills-loader-core/tsconfig.json && bun check --no-script --all -p packages/agents-md-core/tsconfig.json && bun check --no-script --all -p packages/omo-codex/plugin/shared/tsconfig.json && bun check --no-script --all -p packages/omo-codex/tsconfig.json && bun check --no-script --all -p packages/omo-senpi/tsconfig.json && bun check --no-script --all -p packages/senpi-task/tsconfig.json && bun check --no-script --all -p packages/omo-opencode/tsconfig.json && bun check --no-script --all -p packages/omo-native/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-protocol/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-engine/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-prelude/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-sdk/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-service/tsconfig.json && bun check --no-script --all -p packages/senpi-desktop-tool/tsconfig.json && bun check --no-script --all -p packages/omo-computer-protocol/tsconfig.json && bun check --no-script --all -p packages/omo-computer-sdk/tsconfig.json && bun check --no-script --all -p packages/omo-computer-engine/tsconfig.json && bun check --no-script --all -p packages/omo-computer-hand/tsconfig.json && bun check --no-script --all -p packages/omo-computer-carriers/tsconfig.json && bun check --no-script --all -p packages/omo-computer-tool/tsconfig.json && bun check --no-script --all -p packages/omo-computer-prelude/tsconfig.json",
     "typecheck:script": "bun check --no-script --all -p script/tsconfig.json",
     test: "bun test --timeout 20000",
     "changelog:section": "bun script/changelog-section.ts",
@@ -76141,11 +76302,12 @@ var package_default = {
     "build:git-bash-mcp": "bun run --cwd packages/git-bash-mcp build",
     "build:ast-grep-mcp": "bun run --cwd packages/ast-grep-mcp build",
     "test:desktop": "bun script/check-cargo-pinned-deps.mjs && node --test scripts/desktop-package-boundaries.test.mjs && bun run --cwd packages/senpi-desktop-protocol test && bun run --cwd packages/senpi-desktop-engine test && bun run --cwd packages/senpi-desktop-prelude test && bun run --cwd packages/senpi-desktop-sdk test && bun run --cwd packages/senpi-desktop-service test && bun run --cwd packages/senpi-desktop-tool test",
-    "test:computer": "bun script/check-cargo-pinned-deps.mjs && bun run --cwd packages/omo-computer-protocol test && bun run --cwd packages/omo-computer-sdk test && bun run --cwd packages/omo-computer-engine test && bun run --cwd packages/omo-computer-hand test && bun run --cwd packages/omo-computer-carriers test && bun run --cwd packages/omo-computer-tool test && bun run --cwd packages/omo-computer-prelude test",
+    "test:computer": "bun script/check-cargo-pinned-deps.mjs && bun crates/omo-computer-backend-wayland/probes/probe-sp-w.ts --self-test && bun run --cwd packages/omo-computer-protocol test && bun run --cwd packages/omo-computer-sdk test && bun run --cwd packages/omo-computer-engine test && bun run --cwd packages/omo-computer-hand test && bun run --cwd packages/omo-computer-carriers test && bun run --cwd packages/omo-computer-tool test && bun run --cwd packages/omo-computer-prelude test",
     fmt: "bun fmt --no-script",
     "fmt:check": "bun fmt --no-script --check",
     "lint:ratchet": "bun script/lint-ratchet.ts",
     "knip:check": "knip --no-progress --no-config-hints",
+    "qa:rpc-relay-parity": "bun script/qa/rpc-relay-parity-live.ts",
     "lint:ratchet:update": "bun script/lint-ratchet.ts --update",
     lint: "bun run check:copy && bun run fmt:check && oxlint packages/lsp-tools-mcp packages/lsp-daemon packages/web packages/omo-codex/plugin/components/comment-checker packages/omo-codex/plugin/components/lazycodex-executor-verify packages/omo-codex/plugin/components/lsp packages/omo-codex/plugin/components/rules packages/omo-codex/plugin/components/telemetry packages/omo-codex/plugin/components/ultrawork packages/omo-codex/plugin/components/ulw-execute-continuation packages/omo-codex/plugin/components/ulw-loop"
   },
@@ -76169,14 +76331,16 @@ var package_default = {
   },
   homepage: "https://github.com/code-yeongyu/oh-my-openagent#readme",
   dependencies: {
-    "@opentui/solid": "^0.5.11",
+    "@opentui/solid": "^0.9.9",
     "detect-libc": "^2.1.2",
+    "solid-js": "^1.9.20",
     zod: "^4.6.6"
   },
   devDependencies: {
     "@clack/prompts": "^1.8.1",
-    "@code-yeongyu/senpi": "2026.11.12",
+    "@code-yeongyu/senpi": "2026.12.6",
     "@modelcontextprotocol/sdk": "^1.30.0",
+    "@oh-my-opencode/account-core": "workspace:*",
     "@oh-my-opencode/agents-md-core": "workspace:*",
     "@oh-my-opencode/ast-grep-mcp": "workspace:*",
     "@oh-my-opencode/boulder-state": "workspace:*",
@@ -76217,13 +76381,14 @@ var package_default = {
     "@oh-my-opencode/skills-loader-core": "workspace:*",
     "@oh-my-opencode/team-core": "workspace:*",
     "@oh-my-opencode/telemetry-core": "workspace:*",
+    "@oh-my-opencode/thread-address-core": "workspace:*",
     "@oh-my-opencode/tmux-core": "workspace:*",
     "@oh-my-opencode/utils": "workspace:*",
     "@opencode-ai/plugin": "1.18.31",
     "@opencode-ai/sdk": "1.18.31",
     "@opencode/plugin": "2.0.32",
-    "@opentui/core": "^0.5.11",
-    "@opentui/keymap": "^0.5.11",
+    "@opentui/core": "^0.9.9",
+    "@opentui/keymap": "^0.9.9",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "26.6.2",
     "@types/picomatch": "^4.0.3",
@@ -76237,8 +76402,9 @@ var package_default = {
     "js-yaml": "^5.4.2",
     "jsonc-parser": "^3.3.1",
     knip: "6.43.0",
+    "libsodium-wrappers": "^0.8.4",
     "node-pty": "^1.1.0",
-    omowright: "^0.3.0",
+    omowright: "^0.3.20",
     "oxc-parser": "0.148.0",
     oxlint: "1.89.0",
     picocolors: "^1.1.1",
@@ -76248,18 +76414,18 @@ var package_default = {
     typescript: "^7.0.2"
   },
   optionalDependencies: {
-    "oh-my-opencode-darwin-arm64": "5.1.69",
-    "oh-my-opencode-darwin-x64": "5.1.69",
-    "oh-my-opencode-darwin-x64-baseline": "5.1.69",
-    "oh-my-opencode-linux-arm64": "5.1.69",
-    "oh-my-opencode-linux-arm64-musl": "5.1.69",
-    "oh-my-opencode-linux-x64": "5.1.69",
-    "oh-my-opencode-linux-x64-baseline": "5.1.69",
-    "oh-my-opencode-linux-x64-musl": "5.1.69",
-    "oh-my-opencode-linux-x64-musl-baseline": "5.1.69",
-    "oh-my-opencode-windows-arm64": "5.1.69",
-    "oh-my-opencode-windows-x64": "5.1.69",
-    "oh-my-opencode-windows-x64-baseline": "5.1.69"
+    "oh-my-opencode-darwin-arm64": "5.1.101",
+    "oh-my-opencode-darwin-x64": "5.1.101",
+    "oh-my-opencode-darwin-x64-baseline": "5.1.101",
+    "oh-my-opencode-linux-arm64": "5.1.101",
+    "oh-my-opencode-linux-arm64-musl": "5.1.101",
+    "oh-my-opencode-linux-x64": "5.1.101",
+    "oh-my-opencode-linux-x64-baseline": "5.1.101",
+    "oh-my-opencode-linux-x64-musl": "5.1.101",
+    "oh-my-opencode-linux-x64-musl-baseline": "5.1.101",
+    "oh-my-opencode-windows-arm64": "5.1.101",
+    "oh-my-opencode-windows-x64": "5.1.101",
+    "oh-my-opencode-windows-x64-baseline": "5.1.101"
   },
   overrides: {
     hono: "^4.13.8",
@@ -76291,7 +76457,7 @@ function nativePackageSpec(pluginVersion = getBundledVersion()) {
 var NATIVE_PACKAGE_SPEC = nativePackageSpec();
 var NATIVE_SETUP_COMMAND = "omo setup";
 var PLANS = {
-  bun: { packageManager: "bun", command: "bun", args: ["add", "-g", NATIVE_PACKAGE_SPEC] },
+  bun: { packageManager: "bun", command: "bun", args: ["add", "-g", "--trust", NATIVE_PACKAGE_SPEC] },
   npm: { packageManager: "npm", command: "npm", args: ["i", "-g", NATIVE_PACKAGE_SPEC] }
 };
 function resolveNativeInstallPlan(bunAvailable) {
@@ -76311,14 +76477,9 @@ init_bun_which_shim();
 
 // packages/omo-opencode/src/shared/spawn-with-windows-hide.ts
 init_bun_spawn_shim();
-// packages/omo-opencode/src/hooks/native-edition-nudge/types.ts
-var NUDGE_STATE_VERSION = 1;
-var NUDGE_INTERVALS_MS = [3, 7, 14].map((days) => days * 24 * 60 * 60 * 1000);
-var NUDGE_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
-var NUDGE_CORRUPT_RECOVERY_MS = 3 * 24 * 60 * 60 * 1000;
 // packages/omo-opencode/src/hooks/native-edition-nudge/hook.ts
 init_logger2();
-import { join as join10 } from "path";
+import { join as join11 } from "path";
 
 // packages/omo-opencode/src/hooks/auto-update-checker/constants.ts
 import * as path4 from "path";
@@ -76337,9 +76498,15 @@ function getUserConfigDir() {
 var INSTALLED_PACKAGE_JSON = path4.join(CACHE_DIR, "node_modules", PACKAGE_NAME, "package.json");
 var INSTALLED_PACKAGE_JSON_CANDIDATES = ACCEPTED_PACKAGE_NAMES2.map((name) => path4.join(CACHE_DIR, "node_modules", name, "package.json"));
 
+// packages/omo-opencode/src/hooks/native-edition-nudge/types.ts
+var NUDGE_STATE_VERSION = 1;
+var NUDGE_INTERVALS_MS = [3, 7, 14].map((days) => days * 24 * 60 * 60 * 1000);
+var NUDGE_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+var NUDGE_CORRUPT_RECOVERY_MS = 3 * 24 * 60 * 60 * 1000;
+
 // packages/omo-opencode/src/hooks/native-edition-nudge/state.ts
 import { mkdirSync as mkdirSync6, readFileSync as readFileSync5, unlinkSync as unlinkSync3, writeFileSync as writeFileSync4 } from "fs";
-import { join as join9 } from "path";
+import { join as join10 } from "path";
 var NUDGE_STATE_FILE = "native-nudge.json";
 function isDecision(value) {
   return value === "none" || value === "snoozed" || value === "never" || value === "migrated";
@@ -76373,7 +76540,7 @@ function parseNudgeState(raw) {
   };
 }
 function createNudgeStateStore(stateDir) {
-  const path = join9(stateDir, NUDGE_STATE_FILE);
+  const path = join10(stateDir, NUDGE_STATE_FILE);
   return {
     read: () => {
       let raw;
@@ -76395,7 +76562,7 @@ function createNudgeStateStore(stateDir) {
       }
     },
     probeWritable: () => {
-      const probe = join9(stateDir, `.${NUDGE_STATE_FILE}.probe`);
+      const probe = join10(stateDir, `.${NUDGE_STATE_FILE}.probe`);
       try {
         mkdirSync6(stateDir, { recursive: true });
         writeFileSync4(probe, "", { mode: 384 });
@@ -76412,7 +76579,7 @@ function createNudgeStateStore(stateDir) {
 
 // packages/omo-opencode/src/hooks/native-edition-nudge/hook.ts
 function nativeEditionStateDir() {
-  return join10(getUserConfigDir(), "oh-my-openagent");
+  return join11(getUserConfigDir(), "oh-my-openagent");
 }
 // packages/omo-opencode/src/features/native-edition-nudge/tui.ts
 var NATIVE_NUDGE_DIALOG_TITLE = "OmO Native";
@@ -76652,26 +76819,26 @@ import { mkdirSync as mkdirSync7, readFileSync as readFileSync6 } from "fs";
 init_write_file_atomically();
 
 // packages/omo-opencode/src/features/tui-sidebar/mirror-path.ts
+init_home_directory();
 import { createHash as createHash2 } from "crypto";
 import { realpathSync as realpathSync4 } from "fs";
-import { homedir as homedir4 } from "os";
-import { join as join11, resolve as resolve4 } from "path";
+import { join as join12, resolve as resolve5 } from "path";
 function mirrorStorageDir() {
-  return join11(process.env.XDG_DATA_HOME ?? join11(homedir4(), ".local", "share"), "opencode", "storage", "oh-my-openagent", MIRROR_DIR_NAME);
+  return join12(process.env.XDG_DATA_HOME ?? join12(userHomeDir(), ".local", "share"), "opencode", "storage", "oh-my-openagent", MIRROR_DIR_NAME);
 }
 function canonicalProjectDir(projectDir) {
   try {
     return realpathSync4.native(projectDir);
   } catch (error) {
     if (error instanceof Error) {
-      return resolve4(projectDir);
+      return resolve5(projectDir);
     }
     throw error;
   }
 }
 function mirrorFilePath(projectDir) {
   const projectHash = createHash2("sha1").update(canonicalProjectDir(projectDir)).digest("hex").slice(0, 16);
-  return join11(mirrorStorageDir(), `${projectHash}.json`);
+  return join12(mirrorStorageDir(), `${projectHash}.json`);
 }
 
 // packages/omo-opencode/src/features/tui-sidebar/snapshot-schema.ts
@@ -76868,6 +77035,8 @@ init_logger2();
 init_logger2();
 init_data_path();
 init_opencode_plugin_sandbox();
+
+// packages/omo-opencode/src/hooks/auto-update-checker/checker/module-hosting-workspace.ts
 import { basename as basename2, dirname as dirname4 } from "path";
 import { fileURLToPath } from "url";
 
@@ -76906,17 +77075,26 @@ function findPackageJsonUp(startPath) {
   return null;
 }
 
-// packages/omo-opencode/src/hooks/auto-update-checker/checker/sandbox-refresh.ts
-var trackedSandboxDirs = new Set;
-function getLoadedPluginSandboxDir(moduleUrl, cacheDir = getOpenCodeCacheDir()) {
+// packages/omo-opencode/src/hooks/auto-update-checker/checker/module-hosting-workspace.ts
+var NODE_MODULES = "node_modules";
+function findModuleHostingWorkspace(moduleUrl) {
   const packageJsonPath = findPackageJsonUp(dirname4(fileURLToPath(moduleUrl)));
   if (!packageJsonPath)
     return null;
   const nodeModulesDir = dirname4(dirname4(packageJsonPath));
-  if (basename2(nodeModulesDir) !== "node_modules")
+  if (basename2(nodeModulesDir) !== NODE_MODULES)
     return null;
-  const workspace = dirname4(nodeModulesDir);
-  return isPluginSandboxDir(workspace, cacheDir) ? workspace : null;
+  const owner = dirname4(nodeModulesDir);
+  if (basename2(owner) === PACKAGE_NAME && basename2(dirname4(owner)) === NODE_MODULES)
+    return dirname4(dirname4(owner));
+  return owner;
+}
+
+// packages/omo-opencode/src/hooks/auto-update-checker/checker/sandbox-refresh.ts
+var trackedSandboxDirs = new Set;
+function getLoadedPluginSandboxDir(moduleUrl, cacheDir = getOpenCodeCacheDir()) {
+  const workspace = findModuleHostingWorkspace(moduleUrl);
+  return workspace !== null && isPluginSandboxDir(workspace, cacheDir) ? workspace : null;
 }
 function refreshMarkedSandbox(sandboxDir, cacheDir, pid) {
   try {
@@ -76986,9 +77164,7 @@ function registerSidebarContentSlot({
 function materialize(nodes, solid) {
   const root = solid.createElement("box");
   solid.setProp(root, "flexDirection", "column");
-  for (const node of nodes) {
-    solid.insert(root, materializeNode(node, solid));
-  }
+  solid.insert(root, () => nodes().map((node) => materializeNode(node, solid)));
   return root;
 }
 function materializeNode(node, solid) {
@@ -77054,8 +77230,8 @@ var module = {
     if ((await loadPluginValidation(directory)).config.tui?.sidebar?.enabled === false) {
       return;
     }
-    let currentView = await readView(directory);
-    let currentKey = viewKey(currentView);
+    const [currentView, setCurrentView] = createSignal(await readView(directory));
+    let currentKey = viewKey(currentView());
     let disposed = false;
     let inFlight = false;
     let timer = null;
@@ -77066,7 +77242,7 @@ var module = {
       requestRender: () => {
         api.renderer.requestRender();
       },
-      renderSidebar: () => materialize(buildViewNodes(currentView, api.theme.current), solid)
+      renderSidebar: () => materialize(() => buildViewNodes(currentView(), api.theme.current), solid)
     });
     const schedule = () => {
       timer = setTimeout(tick, POLL_INTERVAL_MS);
@@ -77082,7 +77258,7 @@ var module = {
         const nextView = await readView(directory);
         const nextKey = viewKey(nextView);
         if (nextKey !== currentKey) {
-          currentView = nextView;
+          setCurrentView(nextView);
           currentKey = nextKey;
           api.renderer.requestRender();
         }

@@ -1,4 +1,3 @@
-import { homedir } from "node:os";
 import type { RuleFileReader, RuleInjectionProcessorDeps, RuleStatReader, ToolExecuteOutput, TranscriptHydrationHook } from "./injection-types";
 import { createContentHash, isDuplicateByContentHash, isDuplicateByRealPath, shouldApplyRule } from "./matcher";
 import type { FindRuleFilesOptions } from "./rule-file-finder";
@@ -9,7 +8,7 @@ export type CreateRuleInjectionProcessorDeps = RuleInjectionProcessorDeps & {
     ruleFinderOptions?: FindRuleFilesOptions;
     readFileSync?: RuleFileReader;
     statSync?: RuleStatReader;
-    homedir?: typeof homedir;
+    homedir?: () => string;
     shouldApplyRule?: typeof shouldApplyRule;
     isDuplicateByRealPath?: typeof isDuplicateByRealPath;
     createContentHash?: typeof createContentHash;

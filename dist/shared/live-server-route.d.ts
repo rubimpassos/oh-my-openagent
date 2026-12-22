@@ -7,7 +7,6 @@ type FetchImpl = typeof fetch;
 export declare function _setFetchImplementationForTesting(impl: FetchImpl | undefined): void;
 export declare function _setLiveClientForTesting(client: unknown): void;
 export declare function setLiveParentWakeRoutingDisabled(disabled: boolean): void;
-export declare function isLiveParentWakeRoutingDisabled(): boolean;
 export declare function initLiveServerRoute(opts: {
     serverUrl: URL | undefined;
     directory: string;

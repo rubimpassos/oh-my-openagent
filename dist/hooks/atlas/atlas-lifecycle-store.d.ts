@@ -1,6 +1,4 @@
 import type { PendingTaskRef, SessionState } from "./types";
-export declare const ATLAS_SESSION_STATE_TTL_MS: number;
-export declare const ATLAS_SESSION_PRUNE_INTERVAL_MS: number;
 type PendingAtlasCall = {
     readonly kind: "file";
     readonly sessionID?: string;

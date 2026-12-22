@@ -32,5 +32,4 @@ export interface PruningState {
     toolSignatures: Map<string, ToolCallSignature[]>;
     erroredTools: Map<string, ErroredToolCall>;
 }
-export declare const CHARS_PER_TOKEN = 4;
 export declare function estimateTokens(text: string): number;

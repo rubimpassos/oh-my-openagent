@@ -22,10 +22,6 @@ export type SessionMessagePage = {
     nextCursor?: string;
     cursorReadable: boolean;
 };
-export declare function getSdkSessionMessagePage(client: PluginInput["client"], sessionID: string, page: {
-    limit: number;
-    before?: string;
-}, signal?: AbortSignal): Promise<SessionMessagePage>;
 export declare function forEachSdkSessionMessagePage(client: PluginInput["client"], sessionID: string, visit: (messages: SessionMessage[]) => boolean | void, options?: {
     pageSize?: number;
     signal?: AbortSignal;

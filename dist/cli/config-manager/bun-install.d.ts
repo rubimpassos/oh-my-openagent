@@ -9,6 +9,5 @@ export interface BunInstallResult {
     timedOut?: boolean;
     error?: string;
 }
-export declare function runBunInstall(): Promise<boolean>;
 export declare function runBunInstallWithDetails(options?: RunBunInstallOptions): Promise<BunInstallResult>;
 export {};

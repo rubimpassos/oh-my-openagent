@@ -1,6 +1,5 @@
 import { type NudgeStateStore } from "../../hooks/native-edition-nudge";
 export type NativeEditionNudgeAction = "install" | "guide" | "later" | "never";
-export declare const NATIVE_NUDGE_DIALOG_TITLE = "OmO Native";
 export declare const NATIVE_NUDGE_OPTIONS: readonly {
     readonly value: NativeEditionNudgeAction;
     readonly title: string;

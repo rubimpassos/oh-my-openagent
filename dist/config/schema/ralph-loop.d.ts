@@ -1,5 +1,5 @@
 import { z } from "zod";
-export declare const RalphLoopConfigSchema: z.ZodObject<{
+declare const RalphLoopConfigSchema: z.ZodObject<{
     enabled: z.ZodDefault<z.ZodBoolean>;
     default_max_iterations: z.ZodDefault<z.ZodNumber>;
     state_dir: z.ZodOptional<z.ZodString>;
@@ -9,3 +9,4 @@ export declare const RalphLoopConfigSchema: z.ZodObject<{
     }>>;
 }, z.core.$strip>;
 export type RalphLoopConfig = z.infer<typeof RalphLoopConfigSchema>;
+export {};

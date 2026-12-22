@@ -15,7 +15,6 @@ export type OmoCommandVerification = {
     readonly notes: readonly string[];
     readonly warnings: readonly string[];
 };
-export declare function pathOrderFix(directory: string, isWindows: boolean): string;
 export declare function verifyOmoCommand(options: {
     readonly environment: OmoBinEnvironment;
     readonly probeVersion: OmoVersionProbe;

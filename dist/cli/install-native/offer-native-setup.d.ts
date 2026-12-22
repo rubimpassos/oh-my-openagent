@@ -26,6 +26,5 @@ export type NativeSetupOfferResult = {
  * fix printed by the verify step stays the next thing to do.
  */
 export declare function offerNativeSetup(outcome: Pick<NativeInstallOutcome, "verified" | "omoBinPath">, dependencies: NativeSetupOfferDependencies): Promise<NativeSetupOfferResult>;
-export declare function nativeSetupStartLine(binPath: string): string;
 /** The line to print after the offer, or null when the offer already finished onboarding. */
 export declare function nativeSetupFollowUpLine(result: NativeSetupOfferResult): string | null;

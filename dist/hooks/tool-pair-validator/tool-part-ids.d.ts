@@ -1,7 +1,6 @@
 import { isRecord } from "@oh-my-opencode/utils";
 import type { TransformPart, UnpairedToolPart } from "./types";
 export { isRecord };
-export declare const UNKNOWN_TOOL_STATUS = "unknown";
 export declare function toRecord(value: unknown): Record<string, unknown> | null;
 export declare function getToolCallID(part: TransformPart): string | null;
 export declare function getToolStatus(part: TransformPart): string;

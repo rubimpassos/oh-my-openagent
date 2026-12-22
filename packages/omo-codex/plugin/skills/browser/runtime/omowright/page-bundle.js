@@ -28,6 +28,7 @@
     li: "listitem",
     p: "paragraph",
     label: "label",
+    output: "status",
   };
   const VALID_ARIA_ROLES = /* @__PURE__ */ new Set([
     "alert",
@@ -422,8 +423,13 @@
       .map((id) => doc.getElementById(id))
       .filter(Boolean);
   }
+  // aria-hidden is an ASCII case-insensitive token: "TRUE" hides like "true"; any other value is the spec's
+  // undefined state and hides nothing.
+  function hasAriaHiddenTrue(element) {
+    return element.getAttribute("aria-hidden")?.toLowerCase() === "true";
+  }
   function isHiddenForAria(element) {
-    if (element.getAttribute("aria-hidden") === "true") return true;
+    if (hasAriaHiddenTrue(element)) return true;
     try {
       const style = window.getComputedStyle(element);
       if (style.display === "none" || style.visibility === "hidden") return true;
@@ -452,6 +458,9 @@
     if (opts.depth >= MAX_ACCNAME_DEPTH) return "";
     if (opts.visitedElements.has(element)) return "";
     opts.visitedElements.add(element);
+    // #379: names never source from a sealed subtree, so a labelledby target, label content or
+    // a nested child inside data-sensitive contributes nothing instead of the secret.
+    if (isSensitiveElement(element)) return "";
     if (!opts.includeHidden && !opts.inLabelledBy && !opts.inLabel) {
       if (isHiddenForAria(element)) return "";
     }
@@ -533,7 +542,8 @@
     if (tag === "select") {
       const sel = element;
       const selected = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
-      if (selected) return selected.textContent?.trim() || "";
+      // #379: a sealed selected option contributes nothing to the select's name.
+      if (selected) return isSensitiveElement(selected) ? "" : selected.textContent?.trim() || "";
     }
     if (NAME_FROM_CONTENT_ROLES.has(role) || opts.inLabelledBy || opts.inLabel) {
       const parts = [];
@@ -600,6 +610,46 @@
   let _visibilityCache = null;
   const OMOWRIGHT_REF_SYMBOL = Symbol("omowright_ref");
   const USER_PASSWORD_REDACTED = "[redacted]";
+  // #379: the page can seal a subtree as secret with data-sensitive (any value except the exact
+  // string "false", which is inert and does not unseal a marked ancestor). The walk crosses
+  // shadow boundaries like the rest of the serializer.
+  const SENSITIVE_REDACTED = "[redacted: sensitive]";
+  function isSensitiveElement(element) {
+    for (let current = element; current;) {
+      const value = current.getAttribute ? current.getAttribute("data-sensitive") : null;
+      if (value !== null && value !== "false") return true;
+      const parent = current.parentElement;
+      if (parent) {
+        current = parent;
+        continue;
+      }
+      const root = typeof current.getRootNode === "function" ? current.getRootNode() : null;
+      current = root && typeof ShadowRoot !== "undefined" && root instanceof ShadowRoot ? root.host : null;
+    }
+    return false;
+  }
+  // A sealed descendant (not the element itself) means its text must come from sealedTextOf.
+  function containsSensitive(root) {
+    return Array.from(root.querySelectorAll("[data-sensitive]")).some(
+      (element) => element.getAttribute("data-sensitive") !== "false",
+    );
+  }
+  // The element's text with each sealed subtree as the placeholder.
+  function sealedTextOf(root) {
+    const parts = [];
+    const visit = (node) => {
+      if (node.nodeType === 3) parts.push(node.nodeValue || "");
+      else if (node.nodeType === 1) {
+        if (isSensitiveElement(node)) {
+          parts.push(SENSITIVE_REDACTED);
+          return;
+        }
+        for (const child of node.childNodes) visit(child);
+      }
+    };
+    visit(root);
+    return parts.join("");
+  }
   function getRefPrefix(ref) {
     return ref.match(/^(f\d+)?e\d+$/)?.[1] ?? "";
   }
@@ -634,7 +684,8 @@
     return getAriaBoolean(element.getAttribute("aria-selected")) === true;
   }
   function getTextboxValue(element) {
-    if (isContentEditableElement(element)) return element.innerText ?? element.textContent ?? "";
+    if (isContentEditableElement(element))
+      return containsSensitive(element) ? sealedTextOf(element) : (element.innerText ?? element.textContent ?? "");
     if (!(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) return null;
     if (element instanceof HTMLInputElement && ["checkbox", "radio", "file"].includes(element.type)) return null;
     if (element instanceof HTMLInputElement && element.type === "password")
@@ -704,7 +755,7 @@
     return result;
   }
   function isVisibleUncached(element) {
-    if (element.getAttribute("aria-hidden") === "true") return false;
+    if (hasAriaHiddenTrue(element)) return false;
     const targetVisibility = window.getComputedStyle(element).visibility;
     let hasContentsAncestor = false;
     for (
@@ -794,7 +845,7 @@
   function shouldTraverse(element, options) {
     const tag = element.tagName.toLowerCase();
     if (SKIP_TAGS.has(tag)) return false;
-    if (element.getAttribute("aria-hidden") === "true" && element.children.length === 0) return false;
+    if (hasAriaHiddenTrue(element) && element.children.length === 0) return false;
     if (!options.showHidden && !isVisible(element)) {
       if (tag === "input") {
         const type = element.type;
@@ -823,6 +874,20 @@
   function getOrCreateRefId(element, role, name, refPrefix = "") {
     const writeRefMeta = (ref) => {
       const metaRole = getRole(element);
+      // #379: refs are output too; a sealed element's meta never carries its accessible name,
+      // aria-label or placeholder attribute values, only the placeholder and structure.
+      if (isSensitiveElement(element)) {
+        const signature = `${metaRole}::${SENSITIVE_REDACTED}`;
+        const nth = _signatureAssigned.get(signature) ?? 0;
+        _signatureAssigned.set(signature, nth + 1);
+        _refs[ref] = {
+          role: metaRole,
+          name: SENSITIVE_REDACTED,
+          tagName: element.tagName,
+          nthAmongSameSignature: nth,
+        };
+        return;
+      }
       const metaName = getAccessibleName(element).substring(0, 100);
       const signature = `${metaRole}::${metaName}`;
       const nth = _signatureAssigned.get(signature) ?? 0;
@@ -868,6 +933,21 @@
   function toSnapshotNode(element, refPrefix = "") {
     const role = getRole(element);
     const roleLower = role.toLowerCase();
+    // #379: a sealed element becomes one opaque node — role, placeholder name and ref, no state
+    // that carries text and no children — so no name, value, attribute value or descendant
+    // content is emitted. The role and ref stay so an agent can still see the sealed block and
+    // act on it, and elements outside the subtree keep their names and refs.
+    if (isSensitiveElement(element)) {
+      return {
+        role,
+        name: SENSITIVE_REDACTED,
+        hidden: !isVisible(element) || void 0,
+        redacted: true,
+        refId: getOrCreateRefId(element, role, SENSITIVE_REDACTED, refPrefix),
+        element,
+        children: [],
+      };
+    }
     const interactivity = getInteractivitySignals(element);
     const name = normalizeName(getAccessibleName(element));
     const hidden = !isVisible(element);
@@ -1048,7 +1128,11 @@
             : [];
         return;
       }
-      if (withoutWhitespace(current.name) === withoutWhitespace(merged)) current.children = [];
+      if (withoutWhitespace(current.name) === withoutWhitespace(merged))
+        current.children =
+          current.element && !getLiveRegionRoot(current.element)
+            ? nestedLiveTexts(current.element, withoutWhitespace(texts.join(" ")), withoutWhitespace(current.name))
+            : [];
     };
     // Capped text of the live regions inside `element` that appears in the node's text but not in its cut name.
     const nestedLiveTexts = (element, fullText, nameText) => {
@@ -1087,7 +1171,8 @@
       const nodeString = snapshotNodeToString(node);
       const textChildren = node.children.filter((child) => typeof child === "string");
       const elementChildren = node.children.filter((child) => typeof child !== "string");
-      const hasSelectOptions = node.element?.tagName.toLowerCase() === "select";
+      // #379: a sealed node emits no option text or values either.
+      const hasSelectOptions = !node.redacted && node.element?.tagName.toLowerCase() === "select";
       if (textChildren.length === 1 && elementChildren.length === 0 && !hasSelectOptions) {
         const text = normalizeWhitespace(textChildren[0] || "");
         if (text) lines.push(`${indent}- ${nodeString}: "${escapeSnapshotText(text)}"`);
@@ -1100,6 +1185,11 @@
         const selectEl = node.element;
         for (const option of Array.from(selectEl.options)) {
           let optionLine = `${childIndent}- option`;
+          // #379: a sealed option inside an unmarked select shows only the placeholder, no value.
+          if (isSensitiveElement(option)) {
+            lines.push(`${optionLine} "${SENSITIVE_REDACTED}"${option.selected ? " (selected)" : ""}`);
+            continue;
+          }
           const optionText = option.textContent?.trim() || "";
           if (optionText) {
             const truncated = optionText.replace(/\s+/g, " ").substring(0, 100);
@@ -1160,11 +1250,14 @@
         if (!element?.tagName) return;
         if (visited.has(element)) return;
         visited.add(element);
+        const sensitive = isSensitiveElement(element);
         const traversable = shouldTraverse(element, options);
         const includeAsRoot = !options.refId && element === document.body;
         const hidden = !isVisible(element);
         const include =
-          includeAsRoot || (traversable && (shouldIncludeNode(element, options) || (options.showHidden && hidden)));
+          sensitive ||
+          includeAsRoot ||
+          (traversable && (shouldIncludeNode(element, options) || (options.showHidden && hidden)));
         if (!traversable && !includeAsRoot) return;
         let currentNode = null;
         let targetNode = parentNode;
@@ -1179,6 +1272,10 @@
           const hoistedName = normalizeName(getAccessibleName(element));
           if (hoistedName && targetNode.role !== "fragment") targetNode.children.push(hoistedName);
         }
+        // #379: a sealed element is a leaf — no text, ::before/::after, owned or child content
+        // can reach the tree from below it. (Its forced include means the hoist above is
+        // unreachable for it; the early return is what seals the subtree.)
+        if (sensitive) return;
         if (currentDepth < maxDepth) {
           const beforeText = getCSSContent(element, "::before");
           if (beforeText) targetNode.children.push(beforeText);

@@ -13,7 +13,6 @@ export declare const DEFAULT_SESSION_GONE_TIMEOUT_MS = 60000;
 export declare const MIN_IDLE_TIME_MS = 5000;
 export declare const POLLING_INTERVAL_MS = 3000;
 export declare const TASK_CLEANUP_DELAY_MS: number;
-export declare const TMUX_CALLBACK_DELAY_MS = 200;
 export type OpencodeClient = PluginInput["client"];
 export interface MessagePartInfo {
     sessionID?: string;
