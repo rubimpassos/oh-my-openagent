@@ -10,6 +10,17 @@ Releases of [rubimpassos/oh-my-openagent](https://github.com/rubimpassos/oh-my-o
 
 To release: add a `## [<version>] - YYYY-MM-DD` section here on `main` (with the `Fork-Patch: v2-support` trailer), then run the **Fork release** workflow with that version.
 
+## [5.1.101-fork.20] - 2026-12-22
+
+### Client API
+
+- An attached client can decline the "Continue." that OmO sends on the next
+  idle after a manual compaction: `continuationRpc` gains
+  `beforeCompactionContinuation({ attachment, sessionID }) -> { continue }`.
+  With no client, a failing or timed-out callback, or an older client without
+  the method, OmO continues as before. OpenChamber's OMO extension 0.8.0 uses
+  it so leads compacted at rest are not woken.
+
 ## [5.1.101-fork.19] - 2026-12-07
 
 ### Upstream 5.1.101
