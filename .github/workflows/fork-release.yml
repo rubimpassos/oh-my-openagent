@@ -2,8 +2,8 @@ name: Fork release
 # Builds a release of this fork from main and publishes it as a GitHub release.
 # The tag points at a commit whose tree is the built npm package (see
 # script/fork-release.sh), so OpenCode can install
-#   oh-my-opencode@git+https://github.com/<owner>/oh-my-openagent.git#releases
-# (the `releases` branch moves to each release; #v<version> pins one).
+#   oh-my-opencode@git+https://github.com/<owner>/oh-my-openagent.git#latest
+# (the `latest` tag and the `releases` branch move to each release; #v<version> pins one).
 # Add the version's section to FORK_CHANGELOG.md on main first.
 
 on:

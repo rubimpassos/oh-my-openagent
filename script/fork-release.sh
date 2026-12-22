@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Builds the release commit of this fork: its tree is the npm package (what
 # `npm pack` ships, already built), so OpenCode can load the plugin from
-#   "oh-my-opencode@git+https://github.com/<owner>/oh-my-openagent.git#releases"
+#   "oh-my-opencode@git+https://github.com/<owner>/oh-my-openagent.git#latest"
 # (or #v<version> to pin one) without running install scripts, which OpenCode
-# turns off. The `releases` branch moves to each new release, so OpenCode sees
-# the plugin as outdated and offers the update.
+# turns off. The `latest` tag and the `releases` branch move to each new release.
+# OpenCode only reports an update when a tag moves, and installs it by itself
+# when a branch does.
 #
 # Usage: script/fork-release.sh <version> [--push]
 #   <version>  X.Y.Z-fork.N; FORK_CHANGELOG.md needs a "## [<version>] - YYYY-MM-DD" section.
-#   --push     push the tag and the `releases` branch to origin.
+#   --push     push the tag, `latest` and the `releases` branch to origin.
 # Writes the release notes to $NOTES_OUT (default: a temporary file) and prints that path last.
 # Release commits chain on the previous fork release, never on main, so each
 # one's diff is the shipped change and main keeps no build output.
@@ -64,9 +65,10 @@ unset GIT_INDEX_FILE
 commit=$(git commit-tree "$tree" "${parent_args[@]}" -m "release $tag" -m "Source: $source_sha")
 git tag -a "$tag" "$commit" -m "$tag"
 git update-ref refs/heads/releases "$commit"
+git update-ref refs/tags/latest "$commit"
 
 if [[ $push == --push ]]; then
-  git push origin "$tag" "refs/heads/releases:refs/heads/releases"
+  git push origin "$tag" "refs/heads/releases:refs/heads/releases" "+refs/tags/latest:refs/tags/latest"
 fi
 out=${NOTES_OUT:-$(mktemp)}
 cp "$notes" "$out"

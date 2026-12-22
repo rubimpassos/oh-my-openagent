@@ -1,14 +1,21 @@
 # Fork changelog
 
-Releases of [rubimpassos/oh-my-openagent](https://github.com/rubimpassos/oh-my-openagent), the OpenCode 2 line of Oh-My-OpenAgent. Each release is built from `main` (upstream plus this fork's OpenCode 2 work) and tagged `v<upstream version>-fork.<n>`; the `releases` branch always points at the latest one. Install it in `opencode.json`:
+Releases of [rubimpassos/oh-my-openagent](https://github.com/rubimpassos/oh-my-openagent), the OpenCode 2 line of Oh-My-OpenAgent. Each release is built from `main` (upstream plus this fork's OpenCode 2 work) and tagged `v<upstream version>-fork.<n>`; the `latest` tag and the `releases` branch always point at the newest one. Install it in `opencode.json`:
 
 ```json
-{ "plugins": ["oh-my-opencode@git+https://github.com/rubimpassos/oh-my-openagent.git#releases"] }
+{ "plugins": ["oh-my-opencode@git+https://github.com/rubimpassos/oh-my-openagent.git#latest"] }
 ```
 
-`#releases` follows new releases: OpenCode flags the plugin as outdated when the branch moves, and Update in OpenChamber's Settings → Plugins installs it. Use a tag (`#v5.0.1-fork.1`) to stay on one version or to roll back. Either way the plugin arrives built, so OpenCode loads it without building anything. Upstream's own changes are in [CHANGELOG.md](CHANGELOG.md).
+With `#latest`, OpenCode keeps the installed version and flags the plugin as outdated when a release comes out; Update in OpenChamber's Settings → Plugins (or `opencode plugin update`) installs it without a restart. With `#releases`, a branch, OpenCode installs each release by itself. Use a version tag (`#v5.0.1-fork.1`) to stay on one version or to roll back. Either way the plugin arrives built, so OpenCode loads it without building anything. Upstream's own changes are in [CHANGELOG.md](CHANGELOG.md).
 
 To release: add a `## [<version>] - YYYY-MM-DD` section here on `main` (with the `Fork-Patch: v2-support` trailer), then run the **Fork release** workflow with that version.
+
+## [5.1.177-fork.22] - 2026-12-22
+
+- Each release now moves a `latest` tag. Install the plugin with `#latest` to
+  see that an update is available and install it when you choose. `#releases`
+  still works and still updates by itself.
+- No change to the plugin's code since fork.21.
 
 ## [5.1.177-fork.21] - 2026-12-22
 
