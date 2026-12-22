@@ -47,6 +47,10 @@ export function daemonBaseDir(env = process.env, platform = defaultDaemonPlatfor
             throw new InvalidDaemonDirectoryError(override);
         return platform.path.resolve(override);
     }
+    // The omo home (OMO_HOME, else ~/.omo; omo#17049) is read here: this vendored package cannot import omo's resolver.
+    const omoHome = env["OMO_HOME"]?.trim();
+    if (omoHome)
+        return platform.path.resolve(omoHome, "lsp-daemon");
     return platform.path.resolve(platform.path.join(platform.homedir(), ".omo", "lsp-daemon"));
 }
 export function daemonPaths(env = process.env, runtimeDefaults = packagedRuntimeDefaults(), platform = defaultDaemonPlatform()) {
@@ -72,9 +76,20 @@ function defaultDaemonPlatform() {
         homedir,
         tmpdir,
         getuid: () => (typeof process.getuid === "function" ? process.getuid() : undefined),
-        username: () => userInfo().username,
+        username: () => resolveUsername(),
         path,
     };
+}
+/**
+ * The Windows pipe name hashes the username, so every runtime of one user must report the same name.
+ * Bun on Windows can report `os.userInfo().username` as "unknown" where Node reports the account name,
+ * which made a Bun client and a Node client of the same user compute different daemon pipes.
+ */
+export function resolveUsername(lookup = () => userInfo().username, env = process.env) {
+    const name = lookup();
+    if (name !== "unknown")
+        return name;
+    return env["USERNAME"] || env["USERPROFILE"]?.split(/[\\/]/).pop() || name;
 }
 function resolveSocketPath(dir, version, platform) {
     const canonicalVersionDir = platform.path.resolve(dir);

@@ -15,6 +15,7 @@ type ExecuteSyncDeps = {
 type SpawnReservation = {
     commit: () => number;
     rollback: () => void;
+    release: () => void;
 };
 export declare function executeSync(args: CallOmoAgentArgs, toolContext: {
     sessionID: string;

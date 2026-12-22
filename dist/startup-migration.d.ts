@@ -20,7 +20,11 @@ export type OpenCodeStartupMigrationOptions = {
 export type OpenCodeStartupMigrationResult = {
     readonly error?: string;
     readonly journalResumed: boolean;
+    /** Where each migrated legacy source was backed up, so dropped keys can point somewhere. */
+    readonly legacyBackupPaths: readonly string[];
     readonly migratedFrom: readonly string[];
+    /** Legacy top-level keys the transform could not map into the unified config (#10957). */
+    readonly notImportedKeys: readonly string[];
     readonly reloadRequired: boolean;
     readonly results: readonly MigrationRunResult[];
     readonly skippedConflictCount: number;

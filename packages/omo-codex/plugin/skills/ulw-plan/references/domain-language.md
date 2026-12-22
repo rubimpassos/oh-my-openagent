@@ -68,7 +68,7 @@ Typical qualifiers: architectural shape, integration patterns between contexts, 
 
 In the plan, `## Scope` carries a `### Domain language` block (the scaffold emits it): the terms the plan relies on, each marked existing/new/changed, plus the ADRs to write. Every todo uses those terms.
 
-When the ledger has at least one `new`, `changed`, or `proposed` term, or at least one ADR candidate, the plan MUST include a todo in Wave 1 (no dependencies; other todos may depend on it when they name the new terms) that writes them. Recommended task executor category: `writing`. Its What-to-do carries the literal entries from the ledger, so the executor has no interview context to recover:
+When the ledger has at least one `new`, `changed`, or `proposed` term, or at least one ADR candidate, the plan MUST include a todo in Wave 1 (no dependencies; other todos may depend on it when they name the new terms) that writes them. Recommended task executor category: `unspecified-low`. Its What-to-do carries the literal entries from the ledger, so the executor has no interview context to recover:
 
 - Glossary: edit the context's `GLOSSARY.md`; create it at the repo root when none exists (lazy creation; never create an empty glossary). Add or update only the ledger's terms; keep existing entries; group under subheadings only where clusters already exist or naturally form.
 - ADRs: create `docs/adr/` lazily; number each new file by scanning the directory for the highest `NNNN` and incrementing (`0001-<slug>.md` when empty). A superseded ADR gets a `Status: superseded by ADR-NNNN` line, never a deletion.

@@ -1,4 +1,4 @@
-import type { SourceFile } from "typescript/unstable/ast";
+import type { SourceFile } from "typescript/ast";
 export declare class TypeScriptSourceParser {
     #private;
     constructor(cwd: string);

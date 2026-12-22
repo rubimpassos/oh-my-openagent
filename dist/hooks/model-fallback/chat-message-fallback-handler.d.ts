@@ -6,6 +6,15 @@ export declare function applyFallbackToChatMessage(params: {
         providerID: string;
         modelID: string;
         variant?: string;
+        reasoning?: string;
+        reasoningEffort?: string;
+        temperature?: number;
+        top_p?: number;
+        maxTokens?: number;
+        thinking?: {
+            type: "enabled" | "disabled";
+            budgetTokens?: number;
+        };
     };
     toast?: (input: {
         title: string;

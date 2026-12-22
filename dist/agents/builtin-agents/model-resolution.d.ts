@@ -17,7 +17,7 @@ export declare function getFirstFallbackModel(requirement?: {
         model: string;
         variant?: string;
     }[];
-}): {
+}, availableModels?: Set<string>): {
     model: string;
     provenance: "provider-fallback";
     variant: string | undefined;

@@ -10,7 +10,12 @@ export declare function createModelCapabilitiesCacheStore(getCacheDir?: () => st
         fetchImpl?: (input: string) => Promise<Response>;
     }) => Promise<ModelCapabilitiesSnapshot>;
 };
-export declare const readModelCapabilitiesCache: () => ModelCapabilitiesSnapshot | null, hasModelCapabilitiesCache: () => boolean, writeModelCapabilitiesCache: (snapshot: ModelCapabilitiesSnapshot) => void, refreshModelCapabilitiesCache: (args?: {
-    sourceUrl?: string;
-    fetchImpl?: (input: string) => Promise<Response>;
-}) => Promise<ModelCapabilitiesSnapshot>;
+export declare const { readModelCapabilitiesCache, hasModelCapabilitiesCache, writeModelCapabilitiesCache, refreshModelCapabilitiesCache, }: {
+    readModelCapabilitiesCache: () => ModelCapabilitiesSnapshot | null;
+    hasModelCapabilitiesCache: () => boolean;
+    writeModelCapabilitiesCache: (snapshot: ModelCapabilitiesSnapshot) => void;
+    refreshModelCapabilitiesCache: (args?: {
+        sourceUrl?: string;
+        fetchImpl?: (input: string) => Promise<Response>;
+    }) => Promise<ModelCapabilitiesSnapshot>;
+};

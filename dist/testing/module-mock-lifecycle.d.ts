@@ -15,6 +15,7 @@ type ModuleMockLifecycleOptions = {
     resolveSpecifier?: (specifier: string, callerUrl: string) => string;
     loadUnmockedModule?: (specifier: string, callerUrl: string) => ModuleLoadResult;
     shouldPreserveActiveMocksOnRestore?: () => boolean;
+    restoreKeepsModuleMocks?: boolean;
     registerGlobalRestore?: boolean;
 };
 export declare function normalizeStackPath(rawPath: string): string;

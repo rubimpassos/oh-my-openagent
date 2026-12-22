@@ -5,6 +5,8 @@ import type { Managers } from "./create-managers";
 export declare function createPluginInterface(args: {
     ctx: PluginContext;
     pluginConfig: OhMyOpenCodeConfig;
+    /** The startup load that produced `pluginConfig` could not read or parse a config file. */
+    pluginConfigUnreadable: boolean;
     firstMessageVariantGate: {
         shouldOverride: (sessionID: string) => boolean;
         markApplied: (sessionID: string) => void;

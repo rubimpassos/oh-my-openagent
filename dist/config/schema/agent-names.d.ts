@@ -3,7 +3,6 @@ export declare const BuiltinAgentNameSchema: z.ZodEnum<{
     atlas: "atlas";
     explore: "explore";
     hephaestus: "hephaestus";
-    librarian: "librarian";
     metis: "metis";
     momus: "momus";
     "multimodal-looker": "multimodal-looker";
@@ -34,7 +33,6 @@ export declare const OverridableAgentNameSchema: z.ZodEnum<{
     build: "build";
     explore: "explore";
     hephaestus: "hephaestus";
-    librarian: "librarian";
     metis: "metis";
     momus: "momus";
     "multimodal-looker": "multimodal-looker";
@@ -48,7 +46,6 @@ declare const AgentNameSchema: z.ZodEnum<{
     atlas: "atlas";
     explore: "explore";
     hephaestus: "hephaestus";
-    librarian: "librarian";
     metis: "metis";
     momus: "momus";
     "multimodal-looker": "multimodal-looker";

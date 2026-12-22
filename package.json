@@ -1,6 +1,6 @@
 {
   "name": "oh-my-opencode",
-  "version": "5.1.101-fork.20",
+  "version": "5.1.177-fork.21",
   "description": "The Best AI Agent Harness - Batteries-Included OpenCode Plugin with Multi-Model Orchestration, Parallel Background Agents, and Crafted LSP/AST Tools",
   "main": "./dist/index.js",
   "types": "dist/index.d.ts",
@@ -91,7 +91,6 @@
     "opencode",
     "plugin",
     "oracle",
-    "librarian",
     "agents",
     "ai",
     "llm"
@@ -110,23 +109,28 @@
     "@opentui/solid": "^0.9.9",
     "detect-libc": "^2.1.2",
     "solid-js": "^1.9.20",
-    "zod": "^4.6.6"
+    "zod": "4.6.7"
   },
   "optionalDependencies": {
-    "oh-my-opencode-darwin-arm64": "5.1.101",
-    "oh-my-opencode-darwin-x64": "5.1.101",
-    "oh-my-opencode-darwin-x64-baseline": "5.1.101",
-    "oh-my-opencode-linux-arm64": "5.1.101",
-    "oh-my-opencode-linux-arm64-musl": "5.1.101",
-    "oh-my-opencode-linux-x64": "5.1.101",
-    "oh-my-opencode-linux-x64-baseline": "5.1.101",
-    "oh-my-opencode-linux-x64-musl": "5.1.101",
-    "oh-my-opencode-linux-x64-musl-baseline": "5.1.101",
-    "oh-my-opencode-windows-arm64": "5.1.101",
-    "oh-my-opencode-windows-x64": "5.1.101",
-    "oh-my-opencode-windows-x64-baseline": "5.1.101"
+    "oh-my-opencode-darwin-arm64": "5.1.177",
+    "oh-my-opencode-darwin-x64": "5.1.177",
+    "oh-my-opencode-darwin-x64-baseline": "5.1.177",
+    "oh-my-opencode-linux-arm64": "5.1.177",
+    "oh-my-opencode-linux-arm64-musl": "5.1.177",
+    "oh-my-opencode-linux-x64": "5.1.177",
+    "oh-my-opencode-linux-x64-baseline": "5.1.177",
+    "oh-my-opencode-linux-x64-musl": "5.1.177",
+    "oh-my-opencode-linux-x64-musl-baseline": "5.1.177",
+    "oh-my-opencode-windows-arm64": "5.1.177",
+    "oh-my-opencode-windows-x64": "5.1.177",
+    "oh-my-opencode-windows-x64-baseline": "5.1.177"
   },
   "overrides": {
+    "cross-spawn": "7.1.2",
+    "node-gyp": "13.2.0",
+    "tar": "8.1.8",
+    "toml": "5.0.1",
+    "zod": "4.6.7",
     "hono": "^4.13.8",
     "@hono/node-server": "2.1.1",
     "express-rate-limit": "^8.7.0",
@@ -134,7 +138,10 @@
     "path-to-regexp": "^8.4.2",
     "qs": "^6.16.0",
     "ip-address": "^10.7.2",
-    "@types/node": "26.6.2"
+    "@types/node": "26.6.12"
+  },
+  "patchedDependencies": {
+    "pacote@21.5.1": "patches/pacote@21.5.1.patch"
   },
   "trustedDependencies": []
 }

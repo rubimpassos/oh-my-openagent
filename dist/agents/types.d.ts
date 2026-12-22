@@ -64,7 +64,7 @@ export interface AgentPromptMetadata {
     dedicatedSection?: string;
     /** Nickname/alias used in prompt (e.g., "Oracle" instead of "oracle") */
     promptAlias?: string;
-    /** Key triggers that should appear in Phase 0 (e.g., "External library mentioned → fire librarian") */
+    /** Key triggers that should appear in Phase 0 */
     keyTrigger?: string;
 }
 export declare function isGptNativeSisyphusModel(model: string): boolean;
@@ -73,7 +73,7 @@ export declare function isGpt5_5Model(model: string): boolean;
 export declare function isGpt5_6Model(model: string): boolean;
 /** Matches GPT-6 models, including provider-prefixed and fast-tier IDs. */
 export declare function isGpt6Model(model: string): boolean;
-export type BuiltinAgentName = "sisyphus" | "hephaestus" | "oracle" | "librarian" | "explore" | "multimodal-looker" | "metis" | "momus" | "atlas" | "sisyphus-junior";
+export type BuiltinAgentName = "sisyphus" | "hephaestus" | "oracle" | "explore" | "multimodal-looker" | "metis" | "momus" | "atlas" | "sisyphus-junior";
 export type OverridableAgentName = "build" | BuiltinAgentName;
 export type AgentName = BuiltinAgentName;
 export type AgentOverrideConfig = Partial<AgentConfig> & {

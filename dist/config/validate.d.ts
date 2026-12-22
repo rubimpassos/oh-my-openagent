@@ -7,6 +7,8 @@ export type PluginConfigValidation = {
     readonly warnings: readonly string[];
     readonly path: string | null;
     readonly config: OhMyOpenCodeConfig;
+    /** A config file that exists could not be read or parsed, so its settings are missing from `config`. */
+    readonly unreadable: boolean;
 };
 export declare function _setDeprecationWarningSinkForTesting(sink: (message: string) => void): void;
 export declare function _resetDeprecationWarningSinkForTesting(): void;

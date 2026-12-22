@@ -1,3 +1,4 @@
+import type { CategoryResolutionResult } from "../../../tools/delegate-task/category-resolution-result";
 import type { CheckResult, DoctorIssue } from "../framework/types";
 import type { ModelResolutionInfo, OmoConfig } from "./model-resolution-types";
 export declare function parseProviderModel(value: string): {
@@ -5,7 +6,7 @@ export declare function parseProviderModel(value: string): {
     modelID: string;
 } | null;
 export declare function getModelResolutionInfo(): ModelResolutionInfo;
-export declare function getModelResolutionInfoWithOverrides(config: OmoConfig): ModelResolutionInfo;
+export declare function getModelResolutionInfoWithOverrides(config: OmoConfig, runtimeCategories?: ReadonlyMap<string, CategoryResolutionResult>): ModelResolutionInfo;
 export declare function collectCapabilityResolutionIssues(info: ModelResolutionInfo): DoctorIssue[];
 export declare function checkModels(): Promise<CheckResult>;
 export declare const checkModelResolution: typeof checkModels;

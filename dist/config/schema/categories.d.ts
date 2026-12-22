@@ -149,14 +149,11 @@ export declare const CategoryConfigSchema: z.ZodObject<{
     warn_unavailable: z.ZodOptional<z.ZodBoolean>;
 }, z.core.$strip>;
 export declare const BuiltinCategoryNameSchema: z.ZodEnum<{
-    artistry: "artistry";
     deep: "deep";
     quick: "quick";
-    ultrabrain: "ultrabrain";
     "unspecified-high": "unspecified-high";
     "unspecified-low": "unspecified-low";
     "visual-engineering": "visual-engineering";
-    writing: "writing";
 }>;
 export declare const CategoriesConfigSchema: z.ZodRecord<z.ZodString, z.ZodObject<{
     description: z.ZodOptional<z.ZodString>;

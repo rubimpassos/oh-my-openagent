@@ -89,6 +89,7 @@ export declare class BackgroundManager {
         descendantCount: number;
         commit: () => number;
         rollback: () => void;
+        release: () => void;
     }>;
     acquireSyncSubagentConcurrency(model: string, taskId?: string): Promise<void>;
     releaseSyncSubagentConcurrency(model: string): void;
@@ -194,7 +195,8 @@ export declare class BackgroundManager {
     }, sessionID: string): void;
     /**
      * Validates that a session has actual assistant/tool output before marking complete.
-     * Prevents premature completion when session.idle fires before agent responds.
+     * Prevents premature completion when session.idle fires before agent responds. A resumed child's session still
+     * holds its earlier run's answer, so `outputSince` counts only messages created from then on.
      */
     private validateSessionHasOutput;
     private readStoppedSessionError;

@@ -50,19 +50,27 @@ export declare function createConnectedProvidersCacheStore(getCacheDir?: () => s
     _resetMemCacheForTesting: () => void;
 };
 export declare function findProviderModelMetadata(providerID: string, modelID: string, cache?: ProviderModelsCache | null): ModelMetadata | undefined;
-export declare const readConnectedProvidersCache: () => string[] | null, hasConnectedProvidersCache: () => boolean, readProviderModelsCache: () => ProviderModelsCache | null, hasProviderModelsCache: () => boolean, writeProviderModelsCache: (data: {
-    models: Record<string, string[] | ModelMetadata[]>;
-    connected: string[];
-}) => void, updateConnectedProvidersCache: (client: {
-    provider?: {
-        list?: () => Promise<{
-            data?: {
-                connected?: string[];
-                all?: Array<{
-                    id: string;
-                    models?: Record<string, unknown>;
-                }>;
-            };
-        }>;
-    };
-}) => Promise<void>, _resetMemCacheForTesting: () => void;
+export declare const { readConnectedProvidersCache, hasConnectedProvidersCache, readProviderModelsCache, hasProviderModelsCache, writeProviderModelsCache, updateConnectedProvidersCache, _resetMemCacheForTesting, }: {
+    readConnectedProvidersCache: () => string[] | null;
+    hasConnectedProvidersCache: () => boolean;
+    readProviderModelsCache: () => ProviderModelsCache | null;
+    hasProviderModelsCache: () => boolean;
+    writeProviderModelsCache: (data: {
+        models: Record<string, string[] | ModelMetadata[]>;
+        connected: string[];
+    }) => void;
+    updateConnectedProvidersCache: (client: {
+        provider?: {
+            list?: () => Promise<{
+                data?: {
+                    connected?: string[];
+                    all?: Array<{
+                        id: string;
+                        models?: Record<string, unknown>;
+                    }>;
+                };
+            }>;
+        };
+    }) => Promise<void>;
+    _resetMemCacheForTesting: () => void;
+};

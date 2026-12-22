@@ -3,6 +3,7 @@ interface ToolExecuteInput {
     tool: string;
     sessionID: string;
     callID: string;
+    args?: unknown;
 }
 interface ToolExecuteOutput {
     title: string;

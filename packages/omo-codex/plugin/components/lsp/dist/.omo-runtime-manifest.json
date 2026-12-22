@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "5.1.101-fork.20",
-  "inputDigest": "sha256:fd52f1191a7afa894982318d4e80af72a626145eacdebffba54cdab9fcb8a9cf",
+  "version": "5.1.177-fork.21",
+  "inputDigest": "sha256:0c4b9e41b3c9a9ac07962f96b78e90c2750c337cfff535c25c1e0d04b3caceb6",
   "outputs": [
     {
       "path": "cli.d.ts",
@@ -9,7 +9,7 @@
     },
     {
       "path": "cli.js",
-      "sha256": "049f8e56cdc4003dad23bad14ca9627fb906ca8f42b361fe7afd9d3068fa0c71"
+      "sha256": "1a775eb918469cf10460e3c5a67e4199f2dc2b09691541343fc30e0bb94ef20c"
     },
     {
       "path": "codex-hook-cli.d.ts",
@@ -25,7 +25,7 @@
     },
     {
       "path": "codex-hook.js",
-      "sha256": "6e054189fe9efc941916d3469f1342344aadc20215c91fa6209e2f98139d6ed5"
+      "sha256": "ddc349f1b3eb89d65850147d5d8c9b9392e1696ef0bd2dd5ef20afcab13c5ba4"
     },
     {
       "path": "daemon-cli-path.d.ts",

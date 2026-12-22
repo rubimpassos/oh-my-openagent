@@ -10,7 +10,6 @@ export declare function buildAgentIdentitySection(agentName: string, roleDescrip
 export declare function buildKeyTriggersSection(agents: AvailableAgent[], _skills?: AvailableSkill[]): string;
 export declare function buildToolSelectionTable(agents: AvailableAgent[], tools?: AvailableTool[], _skills?: AvailableSkill[]): string;
 export declare function buildExploreSection(agents: AvailableAgent[]): string;
-export declare function buildLibrarianSection(agents: AvailableAgent[]): string;
 export declare function buildDelegationTable(agents: AvailableAgent[]): string;
 export declare function buildOracleSection(agents: AvailableAgent[]): string;
 export declare function buildNonClaudePlannerSection(model: string): string;
