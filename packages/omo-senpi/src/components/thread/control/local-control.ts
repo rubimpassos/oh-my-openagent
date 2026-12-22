@@ -1,4 +1,5 @@
 import { callMutation } from "../../call-budget/call-deadline"
+import { largeTranscript, transcriptTooLarge } from "../local-read-failure"
 import { threadLink } from "../thread-link"
 import { routingId, sessionPort, summary } from "../tools/internals"
 import { threadRow } from "../tools/thread-row"
@@ -6,9 +7,17 @@ import { threadState } from "../tools/thread-state"
 import type { ThreadHostSession, ThreadToolSurfaceOptions } from "../tools/ports"
 import type { ThreadSummary } from "../contracts"
 import { terminalClosesOnlyGracefully } from "./close-ladder"
+import { inUseOf } from "./in-use"
 import { interruptOver } from "./interrupt"
 import { refusal } from "../refusal-texts"
-import { refuse, refuseWith, sessionModelState, SESSION_ONLY_THINKING_SCOPE, type SessionControl } from "./port"
+import {
+  refuse,
+  refuseWith,
+  sessionModelState,
+  sessionPermissionPreset,
+  SESSION_ONLY_THINKING_SCOPE,
+  type SessionControl,
+} from "./port"
 import { waitForTurnEnd } from "./wait-settled"
 
 const THINKING_LEVEL_UNSUPPORTED = "thinking_level_unsupported:"
@@ -17,7 +26,7 @@ const ARCHIVE_UNSUPPORTED = "unsupported:set_session_archived"
 
 /** A thread this device's endpoint holds, controlled through the endpoint that listed it (`sessionPort`). */
 export function createLocalControl(
-  options: ThreadToolSurfaceOptions,
+  options: Pick<ThreadToolSurfaceOptions, "host" | "waitTimers">,
   session: ThreadHostSession,
   threadId: string,
   title: string,
@@ -46,8 +55,9 @@ export function createLocalControl(
     },
     getAvailableModels: async () => ({ models: await port.getAvailableModels(routing), held: false }),
     getModelState: async () => sessionModelState(await port.getState(routing, threadId)),
-    setModel: async (provider, id) => {
-      const selected = await callMutation(port.setModel, routing, provider, id, threadId)
+    getPermissionPreset: async () => sessionPermissionPreset(await port.getState(routing, threadId)),
+    setModel: async (provider, id, options) => {
+      const selected = await callMutation(port.setModel, routing, provider, id, threadId, options?.effectId)
       return { provider: selected.provider, id: selected.id }
     },
     getAvailableThinkingLevels: () => port.getAvailableThinkingLevels(routing),
@@ -64,8 +74,12 @@ export function createLocalControl(
         )
       }
     },
-    getMessages: () => port.getMessages(routing),
-    waitSettled: async (timeoutMs, signal) => {
+    readEntryPage: async (read) => port.readEntryPage?.(routing, read) ?? { kind: "unsupported" },
+    getMessages: async () => {
+      if (await largeTranscript(session.sessionPath)) throw refuseWith(transcriptTooLarge())
+      return port.getMessages(routing)
+    },
+    waitSettled: async (timeoutMs, signal, goal) => {
       const { watchSession } = port
       if (watchSession === undefined)
         throw refuseWith(refusal("control.wait_unsupported", { thread: threadId }, { command: "subscribe_sessions" }))
@@ -78,12 +92,20 @@ export function createLocalControl(
         timeoutMs,
         signal,
         options.waitTimers,
+        goal,
+        () => port.getState(routing, threadId),
       )
     },
     // The same rule thread_list applies: a queued or approval-waiting thread is mid-turn (tools/thread-state.ts).
     running: async () =>
       threadState({ archived: session.archived, held: true, activity: session.activity }) === "running" ||
       (await port.getState(routing)).isStreaming === true,
+    inUse: async (inUseOptions) =>
+      inUseOf(
+        await port.getState(routing),
+        inUseOptions?.engineOnly !== true &&
+          threadState({ archived: session.archived, held: true, activity: session.activity }) === "running",
+      ),
     setArchived: async (archived) => {
       const unsupported = () =>
         refuseWith(refusal("control.archive_unsupported", { thread: threadId }, { command: "set_session_archived" }))

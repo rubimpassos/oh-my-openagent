@@ -1,3 +1,4 @@
+export { markCompletionNudged } from "./completion-nudge"
 export { getBoulderFilePath, resolveBoulderPlanPath, resolveBoulderPlanPathForWork } from "./path"
 export { findPrometheusPlans, getPlanName, getPlanProgress } from "./plan-progress"
 export {
@@ -31,6 +32,7 @@ export { endTaskTimer, startTaskTimer, upsertTaskSessionState, upsertTaskSession
 export { moveSessionWorks } from "./move"
 export {
   addBoulderWork,
+  type BoulderWriteResult,
   clearBoulderState,
   completeBoulder,
   createBoulderState,

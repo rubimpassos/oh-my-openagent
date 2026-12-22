@@ -165,7 +165,7 @@ async function projectTools(input: {
     for (const [pattern, enabled] of Object.entries(input.disabled)) {
       if (enabled !== false) continue
       // V1 disables some tools globally and re-allows them per agent
-      // ("grep_app_*" for librarian). V2 has no per-agent tool map, so a global
+      // ("grep_app_*" for explore). V2 has no per-agent tool map, so a global
       // removal would take the tool from that agent too; keep it registered.
       if (input.reallowed?.has(pattern)) continue
       if (!pattern.includes("*")) {

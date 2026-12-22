@@ -102,7 +102,7 @@ esac
     }
     for (const step of workflow.jobs.sync.steps) {
       if (step.if ? !condition(step.if) || (failed && !step.if.includes("failure()")) : failed) continue
-      if (step.uses === "oven-sh/setup-bun@v2") expect(step.with?.["bun-version"]).toBe("1.4.4")
+      if (step.uses === "oven-sh/setup-bun@v2") expect(step.with?.["bun-version"]).toBe("1.5.0")
       if (!step.run || !step.id) continue
       const output = join(root, `${step.id}.out`)
       writeFileSync(output, "")

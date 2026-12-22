@@ -58,22 +58,16 @@ describe("AGENT_MODEL_REQUIREMENTS", () => {
     expect(last?.model).toBe("big-pickle")
   })
 
-  for (const agent of ["librarian", "explore"] as const) {
-    test(`${agent} runs no-thinking Kimi HighSpeed, Luna Fast, Haiku 5.5 medium, DeepSeek V4.1 Flash, Qwen 3.7 Plus, then M2.7`, () => {
-      // given
-      const requirement = AGENT_MODEL_REQUIREMENTS[agent]
-
-      // then
-      expect(requirement.fallbackChain).toEqual([
-        { providers: ["kimi-for-coding"], model: "kimi-for-coding-highspeed", variant: "off" },
-        { providers: ["openai", "chatgpt-subscription"], model: "gpt-6-luna-fast", variant: "low" },
-        { providers: ["anthropic", "github-copilot"], model: "claude-haiku-5-5", variant: "medium" },
-        { providers: ["deepseek"], model: "deepseek-flash", variant: "max" },
-        { providers: ["opencode-go", "bailian-coding-plan"], model: "qwen3.7-plus" },
-        { providers: ["opencode-go"], model: "minimax-m2.7" },
-      ])
-    })
-  }
+  test("explore keeps the six research fallbacks in order", () => {
+    expect(AGENT_MODEL_REQUIREMENTS.explore.fallbackChain).toEqual([
+      { providers: ["kimi-for-coding"], model: "kimi-for-coding-highspeed", variant: "off" },
+      { providers: ["openai", "chatgpt-subscription"], model: "gpt-6-luna-fast", variant: "low" },
+      { providers: ["anthropic", "github-copilot"], model: "claude-haiku-5-5", variant: "medium" },
+      { providers: ["deepseek"], model: "deepseek-flash", variant: "max" },
+      { providers: ["opencode-go", "bailian-coding-plan"], model: "qwen3.7-plus" },
+      { providers: ["opencode-go"], model: "minimax-m2.7" },
+    ])
+  })
 
   test("multimodal-looker keeps vision-capable fallback order", () => {
     // given
@@ -96,7 +90,7 @@ describe("AGENT_MODEL_REQUIREMENTS", () => {
     expect(tertiary?.model).toBe("glm-4.6v")
     expect(last).toEqual({
       providers: ["openai", "chatgpt-subscription", "github-copilot", "opencode"],
-      model: "gpt-5-nano",
+      model: "gpt-6-luna",
     })
   })
 
@@ -174,38 +168,23 @@ describe("AGENT_MODEL_REQUIREMENTS", () => {
     })
   })
 
-  test("momus leads with native gpt-6.2-astra xhigh, then gpt-6-astra xhigh, before the Copilot and opencode Astra rungs", () => {
+  test("momus leads with native gpt-6.3-astra xhigh, then gpt-6.3-astra high, then the Claude Opus rung, with no GPT-6 Astra rung", () => {
     // given
     const momus = AGENT_MODEL_REQUIREMENTS["momus"]
 
     // when
-    const [primary, previousAstra, copilot, astraHighFallback, previousAstraHigh, opusFallback] = momus.fallbackChain
+    const [primary, astraHighFallback, opusFallback] = momus.fallbackChain
 
     // then
     expect(momus.fallbackChain.length).toBeGreaterThan(1)
     expect(primary).toEqual({
       providers: ["openai", "chatgpt-subscription"],
-      model: "gpt-6.2-astra",
+      model: "gpt-6.3-astra",
       variant: "xhigh",
-    })
-    expect(previousAstra).toEqual({
-      providers: ["openai", "chatgpt-subscription"],
-      model: "gpt-6-astra",
-      variant: "xhigh",
-    })
-    expect(copilot).toEqual({
-      providers: ["github-copilot"],
-      model: "gpt-6-astra",
-      variant: "high",
     })
     expect(astraHighFallback).toEqual({
       providers: ["openai", "chatgpt-subscription", "opencode"],
-      model: "gpt-6.2-astra",
-      variant: "high",
-    })
-    expect(previousAstraHigh).toEqual({
-      providers: ["openai", "chatgpt-subscription", "opencode"],
-      model: "gpt-6-astra",
+      model: "gpt-6.3-astra",
       variant: "high",
     })
     expect(opusFallback).toEqual({
@@ -214,6 +193,7 @@ describe("AGENT_MODEL_REQUIREMENTS", () => {
       variant: "max",
     })
     expect(momus.fallbackChain.some((entry) => entry.model.startsWith("gpt-5.6-"))).toBe(false)
+    expect(momus.fallbackChain.some((entry) => entry.model === "gpt-6-astra")).toBe(false)
   })
 
   test("atlas keeps sonnet, kimi, gpt-5.6-sol, and minimax fallback order", () => {

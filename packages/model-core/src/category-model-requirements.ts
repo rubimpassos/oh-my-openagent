@@ -4,10 +4,6 @@ import { LATEST_MODEL_BY_FAMILY } from "./latest-models"
 export const CATEGORY_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
   "visual-engineering": {
     fallbackChain: [
-      // Argon at its lowest accepted thinking level leads (#10187): off/minimal map to null for
-      // this model, so `low` is the floor; Copilot joins once code-yeongyu/senpi#3379 verifies its
-      // thinking control. The rung is unresolvable until the engine catalog carries the model.
-      { providers: ["google", "google-vertex", "opencode"], model: LATEST_MODEL_BY_FAMILY.geminiPro, variant: "low" },
       {
         providers: ["anthropic", "anthropic-api", "github-copilot", "opencode"],
         model: LATEST_MODEL_BY_FAMILY.claudeFable,
@@ -31,59 +27,14 @@ export const CATEGORY_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
       { providers: ["opencode"], model: LATEST_MODEL_BY_FAMILY.kimiK3, variant: "max" },
     ],
   },
-  // The three GPT deep lanes run one exact model each (#14155): no older GPT, no Fast tier and no other
-  // family behind it. The single rung lists every provider serving that exact id, in preference order;
-  // Copilot does not serve GPT-6.2 and GPT-6.2 Sol is served only on the two OpenAI lanes. A registry
-  // without the model leaves the lane unavailable instead of resolving another model.
-  ultrabrain: {
+  deep: {
     requiresAnyModel: true,
     fallbackChain: [
       {
         providers: ["openai", "chatgpt-subscription", "opencode"],
         model: LATEST_MODEL_BY_FAMILY.gptAstra,
-        variant: "max",
+        variant: "medium",
       },
-    ],
-  },
-  "deep-low": {
-    requiresAnyModel: true,
-    fallbackChain: [
-      { providers: ["openai", "chatgpt-subscription"], model: LATEST_MODEL_BY_FAMILY.gptSol, variant: "medium" },
-    ],
-  },
-  "deep-high": {
-    requiresAnyModel: true,
-    fallbackChain: [
-      {
-        providers: ["openai", "chatgpt-subscription", "opencode"],
-        model: LATEST_MODEL_BY_FAMILY.gptAstra,
-        variant: "high",
-      },
-    ],
-  },
-  artistry: {
-    fallbackChain: [
-      {
-        providers: ["anthropic", "anthropic-api", "github-copilot", "opencode"],
-        model: LATEST_MODEL_BY_FAMILY.claudeFable,
-        variant: "max",
-      },
-      {
-        providers: ["anthropic", "anthropic-api", "github-copilot", "opencode"],
-        model: "claude-fable-5-1",
-        variant: "max",
-      },
-      {
-        providers: ["anthropic", "anthropic-api", "github-copilot", "opencode"],
-        model: LATEST_MODEL_BY_FAMILY.claudeOpus,
-        variant: "max",
-      },
-      {
-        providers: ["kimi-for-coding", "moonshotai", "opencode-go"],
-        model: LATEST_MODEL_BY_FAMILY.kimi,
-        variant: "max",
-      },
-      { providers: ["opencode"], model: LATEST_MODEL_BY_FAMILY.kimiK3, variant: "max" },
     ],
   },
   quick: {
@@ -156,27 +107,6 @@ export const CATEGORY_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
         variant: "max",
       },
       { providers: ["opencode"], model: LATEST_MODEL_BY_FAMILY.kimiK3, variant: "max" },
-    ],
-  },
-  writing: {
-    // Writing runs on its own rungs only: with none of these models reachable the lane is unavailable
-    // instead of borrowing another family through the session or system default.
-    requiresAnyModel: true,
-    fallbackChain: [
-      // Argon at its lowest accepted thinking level leads (#10187): off/minimal map to null for
-      // this model, so `low` is the floor; Copilot joins once code-yeongyu/senpi#3379 verifies its
-      // thinking control. The rung is unresolvable until the engine catalog carries the model.
-      { providers: ["google", "google-vertex", "opencode"], model: LATEST_MODEL_BY_FAMILY.geminiPro, variant: "low" },
-      {
-        providers: ["anthropic", "anthropic-api", "github-copilot", "opencode"],
-        model: LATEST_MODEL_BY_FAMILY.claudeOpus,
-        variant: "low",
-      },
-      {
-        providers: ["anthropic", "anthropic-api", "github-copilot", "opencode"],
-        model: "claude-opus-4-6",
-        variant: "max",
-      },
     ],
   },
 }

@@ -10,6 +10,24 @@ Releases of [rubimpassos/oh-my-openagent](https://github.com/rubimpassos/oh-my-o
 
 To release: add a `## [<version>] - YYYY-MM-DD` section here on `main` (with the `Fork-Patch: v2-support` trailer), then run the **Fork release** workflow with that version.
 
+## [5.1.177-fork.21] - 2026-12-22
+
+### Upstream 5.1.177
+
+- Brings the fork from upstream 5.1.101 to 5.1.177. See
+  [CHANGELOG.md](CHANGELOG.md) for upstream's changes.
+- Delegation categories are now `visual-engineering`, `deep`, `quick`,
+  `unspecified-low` and `unspecified-high`. Saved settings keep loading under
+  the new names: `deep-low`, `deep-high` and `ultrabrain` as `deep`, `writing`
+  as `unspecified-low`, `artistry` as `visual-engineering`, `git` as `quick`.
+  A setting already under the new name wins, otherwise the first old one in
+  the file does. Put the one you want for `deep` first.
+- The `librarian` agent is gone; `explore` also researches documentation and
+  upstream projects. `agents.librarian` settings are ignored.
+- `OMO_CONFIG_DIR` still selects the user config directory; without it the
+  config follows upstream's new `OMO_HOME`.
+- Building the fork needs Bun 1.5.0.
+
 ## [5.1.101-fork.20] - 2026-12-22
 
 ### Client API

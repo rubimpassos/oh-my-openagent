@@ -15,7 +15,7 @@ describe("client model defaults", () => {
     expect(Object.keys(document.agents)).toEqual(Object.keys(AGENT_MODEL_REQUIREMENTS))
     expect(Object.keys(document.categories)).toEqual(Object.keys(CATEGORY_MODEL_REQUIREMENTS))
     expect(document.agents.oracle?.resolved).toEqual({ model: "github-copilot/gpt-5.6-sol", variant: "high" })
-    expect(document.categories.writing?.resolved).toEqual({ model: "anthropic/claude-opus-5-5", variant: "low" })
+    expect(document.categories["unspecified-high"]?.resolved).toEqual({ model: "anthropic/claude-opus-5-5", variant: "medium" })
     for (const [entries, requirements] of [
       [document.agents, AGENT_MODEL_REQUIREMENTS],
       [document.categories, CATEGORY_MODEL_REQUIREMENTS],

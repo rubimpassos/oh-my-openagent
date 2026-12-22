@@ -80,7 +80,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         if: steps.pending.outputs.count == '0' && steps.integrate.outputs.conflict == '' && steps.integrate.outputs.unchanged != 'true'
         with:
-          bun-version: '1.4.4'
+          bun-version: '1.5.0'
 
       - name: Test the candidate
         id: test

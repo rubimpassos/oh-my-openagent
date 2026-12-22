@@ -41,14 +41,14 @@ describe("builtin categories follow the newest family member (#16240)", () => {
     expect(resolvedModel(result)).toBe("anthropic/claude-opus-5-6")
   })
 
-  test("#given only a newer GA Astra #when the gated ultrabrain resolves #then the gate opens on it", () => {
-    const result = resolveCategory("ultrabrain", {}, registry(["chatgpt-subscription/gpt-6.3-astra"]))
+  test("#given only a newer GA Astra #when the gated deep lane resolves #then the gate opens on it", () => {
+    const result = resolveCategory("deep", {}, registry(["chatgpt-subscription/gpt-6.4-astra"]))
 
-    expect(resolvedModel(result)).toBe("chatgpt-subscription/gpt-6.3-astra")
+    expect(resolvedModel(result)).toBe("chatgpt-subscription/gpt-6.4-astra")
   })
 
-  test("#given only a newer Sol Fast #when the exact deep-low lane resolves #then the Fast tier never serves it", () => {
-    const result = resolveCategory("deep-low", {}, registry(["chatgpt-subscription/gpt-6.3-sol-fast"]))
+  test("#given only a newer Astra Fast #when the exact deep lane resolves #then the Fast tier never serves it", () => {
+    const result = resolveCategory("deep", {}, registry(["chatgpt-subscription/gpt-6.3-astra-fast"]))
 
     expect(result.kind).toBe("model_unavailable")
   })

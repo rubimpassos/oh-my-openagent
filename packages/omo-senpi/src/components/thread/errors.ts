@@ -2,6 +2,7 @@
 // never as an exception, and every failure names the next action so the caller can recover
 // in one step (authoring rule R7).
 
+/** Wire vocabulary for receiving and replaying failures. Use ThreadOperationErrorCode for new refusals. */
 export const THREAD_ERROR_CODES = [
   "invalid_arguments",
   "caller_context_missing",
@@ -33,7 +34,7 @@ export const THREAD_ERROR_CODES = [
   "unsupported",
   "overloaded",
   "transport_closed",
-  "host_unavailable",
+  "device_unavailable",
   "internal_error",
   "model_not_found",
   "model_ambiguous",
@@ -51,6 +52,7 @@ export const THREAD_ERROR_CODES = [
   "cancelled",
   "not_creator",
   "metadata_too_large",
+  "not_applied",
 ] as const
 
 export type ThreadErrorCode = (typeof THREAD_ERROR_CODES)[number]
@@ -69,6 +71,8 @@ export type ThreadToolFailure = {
   readonly message: string
   readonly next_action: string
   readonly details?: Readonly<Record<string, unknown>>
+  /** True when the call left this device and its effect could not be read back (design 4.4); absent otherwise. */
+  readonly uncertain?: boolean
 }
 
 export function threadToolFailure(
